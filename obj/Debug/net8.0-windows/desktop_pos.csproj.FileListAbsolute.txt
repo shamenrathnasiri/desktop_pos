@@ -1,0 +1,6 @@
+E:\My project\desktop_pos\obj\Debug\net8.0-windows\desktop_pos.csproj.AssemblyReference.cache
+E:\My project\desktop_pos\obj\Debug\net8.0-windows\desktop_pos.GeneratedMSBuildEditorConfig.editorconfig
+E:\My project\desktop_pos\obj\Debug\net8.0-windows\desktop_pos.AssemblyInfoInputs.cache
+E:\My project\desktop_pos\obj\Debug\net8.0-windows\desktop_pos.AssemblyInfo.cs
+E:\My project\desktop_pos\obj\Debug\net8.0-windows\desktop_pos.csproj.CoreCompileInputs.cache
+E:\My project\desktop_pos\obj\Debug\net8.0-windows\desktop_pos.sourcelink.json
