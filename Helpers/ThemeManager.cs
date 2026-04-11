@@ -1,38 +1,49 @@
 namespace desktop_pos.Helpers;
 
+/// <summary>
+/// Centralized theme/styling manager — B Graphics orange/gold + dark grey theme.
+/// Provides colors, fonts, and factory methods for creating consistently styled
+/// WinForms controls with a modern, clearly visible professional UI.
+/// </summary>
 public static class ThemeManager
 {
-    // ─── Core Colors ───
-    public static readonly Color Background = ColorTranslator.FromHtml("#1A1A2E");
-    public static readonly Color Surface = ColorTranslator.FromHtml("#232340");
-    public static readonly Color Card = ColorTranslator.FromHtml("#2D2D4A");
-    public static readonly Color CardHover = ColorTranslator.FromHtml("#383860");
+    // ═══════════════════════════════════════════════════════════
+    //  COLOR PALETTE — Orange/Gold Gradient + Dark Grey
+    // ═══════════════════════════════════════════════════════════
 
-    // ─── Accent Colors ───
-    public static readonly Color Primary = ColorTranslator.FromHtml("#7C5CFC");
-    public static readonly Color PrimaryDark = ColorTranslator.FromHtml("#5A3FD4");
-    public static readonly Color PrimaryLight = ColorTranslator.FromHtml("#9B85FF");
-    public static readonly Color Accent = ColorTranslator.FromHtml("#00D4AA");
+    // ─── Core Dark Grey Colors ───
+    public static readonly Color Background = ColorTranslator.FromHtml("#1A1A1A");     // Main background
+    public static readonly Color Surface = ColorTranslator.FromHtml("#242424");         // Cards, panels
+    public static readonly Color Card = ColorTranslator.FromHtml("#2E2E2E");            // Elevated cards
+    public static readonly Color CardHover = ColorTranslator.FromHtml("#383838");       // Hover state
+
+    // ─── Orange/Gold Accent Colors (from logo) ───
+    public static readonly Color Primary = ColorTranslator.FromHtml("#F57C00");         // Orange (main)
+    public static readonly Color PrimaryDark = ColorTranslator.FromHtml("#E65100");     // Deep orange
+    public static readonly Color PrimaryLight = ColorTranslator.FromHtml("#FFB74D");    // Light orange
+    public static readonly Color Accent = ColorTranslator.FromHtml("#FFC107");          // Gold/amber
+    public static readonly Color AccentLight = ColorTranslator.FromHtml("#FFD54F");     // Light gold
 
     // ─── Status Colors ───
-    public static readonly Color Success = ColorTranslator.FromHtml("#4CAF50");
-    public static readonly Color Warning = ColorTranslator.FromHtml("#FF9800");
-    public static readonly Color Danger = ColorTranslator.FromHtml("#F44336");
-    public static readonly Color Info = ColorTranslator.FromHtml("#2196F3");
+    public static readonly Color Success = ColorTranslator.FromHtml("#66BB6A");         // Bright green
+    public static readonly Color Warning = ColorTranslator.FromHtml("#FFA726");         // Amber
+    public static readonly Color Danger = ColorTranslator.FromHtml("#EF5350");          // Red
+    public static readonly Color Info = ColorTranslator.FromHtml("#42A5F5");            // Blue
 
-    // ─── Text Colors ───
-    public static readonly Color TextPrimary = Color.White;
-    public static readonly Color TextSecondary = ColorTranslator.FromHtml("#A0A0B8");
-    public static readonly Color TextMuted = ColorTranslator.FromHtml("#6B6B80");
+    // ─── Text Colors (high contrast) ───
+    public static readonly Color TextPrimary = ColorTranslator.FromHtml("#F5F5F5");     // Bright white
+    public static readonly Color TextSecondary = ColorTranslator.FromHtml("#BDBDBD");   // Light grey
+    public static readonly Color TextMuted = ColorTranslator.FromHtml("#757575");       // Muted grey
+    public static readonly Color TextOnAccent = ColorTranslator.FromHtml("#1A1A1A");    // Dark text on orange
 
     // ─── UI Component Colors ───
-    public static readonly Color Border = ColorTranslator.FromHtml("#3A3A55");
-    public static readonly Color SidebarBg = ColorTranslator.FromHtml("#141428");
-    public static readonly Color InputBg = ColorTranslator.FromHtml("#252540");
-    public static readonly Color InputBorder = ColorTranslator.FromHtml("#3E3E5E");
-    public static readonly Color ScrollbarBg = ColorTranslator.FromHtml("#2A2A45");
+    public static readonly Color Border = ColorTranslator.FromHtml("#3A3A3A");          // Subtle border
+    public static readonly Color SidebarBg = ColorTranslator.FromHtml("#141414");       // Sidebar
+    public static readonly Color InputBg = ColorTranslator.FromHtml("#2A2A2A");         // Input field bg
+    public static readonly Color InputBorder = ColorTranslator.FromHtml("#444444");     // Input border
+    public static readonly Color HeaderBg = ColorTranslator.FromHtml("#1E1E1E");        // Header bar
 
-    // ─── Fonts ───
+    // ─── Fonts (clear, modern) ───
     public static readonly Font HeaderFont = new("Segoe UI", 22, FontStyle.Bold);
     public static readonly Font SubHeaderFont = new("Segoe UI", 15, FontStyle.Bold);
     public static readonly Font TitleFont = new("Segoe UI", 12, FontStyle.Bold);
@@ -42,18 +53,23 @@ public static class ThemeManager
     public static readonly Font SmallBoldFont = new("Segoe UI", 9, FontStyle.Bold);
     public static readonly Font ButtonFont = new("Segoe UI Semibold", 10, FontStyle.Bold);
     public static readonly Font BigNumberFont = new("Segoe UI", 28, FontStyle.Bold);
-    public static readonly Font MonoFont = new("Cascadia Code", 11, FontStyle.Regular);
     public static readonly Font SidebarFont = new("Segoe UI", 10, FontStyle.Regular);
     public static readonly Font SidebarActiveFont = new("Segoe UI Semibold", 10, FontStyle.Bold);
 
     // ─── Sizing ───
-    public const int SidebarWidth = 240;
+    public const int SidebarWidth = 250;
     public const int CardRadius = 12;
     public const int ButtonRadius = 8;
     public const int InputHeight = 40;
-    public const int ButtonHeight = 38;
+    public const int ButtonHeight = 40;
 
-    // ─── Style Methods ───
+    // ─── Win32 Rounded Corner Support ───
+    [System.Runtime.InteropServices.DllImport("Gdi32.dll", EntryPoint = "CreateRoundRectRgn")]
+    public static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
+
+    // ═══════════════════════════════════════════════════════════
+    //  FACTORY METHODS
+    // ═══════════════════════════════════════════════════════════
 
     public static void StyleForm(Form form)
     {
@@ -62,7 +78,7 @@ public static class ThemeManager
         form.Font = BodyFont;
     }
 
-    public static Button CreateButton(string text, Color bgColor, int width = 120, int height = 38)
+    public static Button CreateButton(string text, Color bgColor, int width = 130, int height = 40)
     {
         var btn = new Button
         {
@@ -97,13 +113,6 @@ public static class ThemeManager
             BorderStyle = BorderStyle.FixedSingle,
             PlaceholderText = placeholder,
         };
-        return txt;
-    }
-
-    public static TextBox CreateSearchBox(string placeholder = "Search...", int width = 300)
-    {
-        var txt = CreateTextBox(placeholder, width);
-        txt.Font = BodyFont;
         return txt;
     }
 
@@ -150,38 +159,38 @@ public static class ThemeManager
         dgv.MultiSelect = false;
         dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgv.Font = BodyFont;
-        dgv.RowTemplate.Height = 45;
+        dgv.RowTemplate.Height = 44;
         dgv.EnableHeadersVisualStyles = false;
         dgv.ColumnHeadersHeight = 48;
         dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
 
         dgv.DefaultCellStyle = new DataGridViewCellStyle
         {
-            BackColor = Surface,
+            BackColor = ColorTranslator.FromHtml("#242424"),
             ForeColor = TextPrimary,
-            SelectionBackColor = PrimaryDark,
-            SelectionForeColor = TextPrimary,
+            SelectionBackColor = ColorTranslator.FromHtml("#3D3000"),   // Dark gold selection
+            SelectionForeColor = Accent,
             Font = BodyFont,
-            Padding = new Padding(8, 4, 8, 4),
+            Padding = new Padding(10, 5, 10, 5),
         };
 
         dgv.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle
         {
-            BackColor = Card,
+            BackColor = ColorTranslator.FromHtml("#2A2A2A"),
             ForeColor = TextPrimary,
-            SelectionBackColor = PrimaryDark,
-            SelectionForeColor = TextPrimary,
+            SelectionBackColor = ColorTranslator.FromHtml("#3D3000"),
+            SelectionForeColor = Accent,
             Font = BodyFont,
-            Padding = new Padding(8, 4, 8, 4),
+            Padding = new Padding(10, 5, 10, 5),
         };
 
         dgv.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
         {
-            BackColor = ColorTranslator.FromHtml("#1E1E38"),
-            ForeColor = TextSecondary,
+            BackColor = ColorTranslator.FromHtml("#1A1A1A"),
+            ForeColor = Primary,                                       // Orange header text
             Font = SmallBoldFont,
             Alignment = DataGridViewContentAlignment.MiddleLeft,
-            Padding = new Padding(8, 4, 8, 4),
+            Padding = new Padding(10, 5, 10, 5),
         };
     }
 
@@ -215,7 +224,35 @@ public static class ThemeManager
         return nud;
     }
 
-    // ─── Win32 Rounded Corner Support ───
-    [System.Runtime.InteropServices.DllImport("Gdi32.dll", EntryPoint = "CreateRoundRectRgn")]
-    public static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
+    public static DateTimePicker CreateDatePicker(int width = 200)
+    {
+        var dtp = new DateTimePicker
+        {
+            Size = new Size(width, InputHeight),
+            Font = BodyFont,
+            Format = DateTimePickerFormat.Short,
+            CalendarForeColor = TextPrimary,
+            CalendarMonthBackground = InputBg,
+        };
+        return dtp;
+    }
+
+    /// <summary>
+    /// Loads the B Graphics logo from the Assets folder.
+    /// Returns null if not found.
+    /// </summary>
+    public static Image? LoadLogo(int width = 40, int height = 40)
+    {
+        try
+        {
+            var logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "logo.png");
+            if (File.Exists(logoPath))
+            {
+                var img = Image.FromFile(logoPath);
+                return new Bitmap(img, new Size(width, height));
+            }
+        }
+        catch { }
+        return null;
+    }
 }
