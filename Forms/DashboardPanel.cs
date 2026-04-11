@@ -5,7 +5,7 @@ namespace desktop_pos.Forms;
 
 /// <summary>
 /// Dashboard panel showing key statistics cards and recent bills.
-/// Fully responsive — cards auto-resize and labels reposition based on card size.
+/// Fully responsive — cards auto-resize with large, clear values.
 /// </summary>
 public class DashboardPanel : UserControl
 {
@@ -29,11 +29,12 @@ public class DashboardPanel : UserControl
         // ─── Welcome Header ───
         var welcomeLabel = new Label
         {
-            Text = "Welcome to B Graphics POS! Here's your business overview.",
+            Text = "Welcome to ABC Graphics POS! Here's your business overview.",
             Font = ThemeManager.BodyFont,
             ForeColor = ThemeManager.TextSecondary,
             Dock = DockStyle.Top,
-            Height = 35,
+            Height = 40,
+            TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
         this.Controls.Add(welcomeLabel);
@@ -42,7 +43,7 @@ public class DashboardPanel : UserControl
         _cardsPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 140,
+            Height = 155,
             BackColor = Color.Transparent,
             WrapContents = false,
             AutoScroll = false,
@@ -73,7 +74,7 @@ public class DashboardPanel : UserControl
         {
             Dock = DockStyle.Fill,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(20),
+            Padding = new Padding(22),
         };
         recentPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, recentPanel.Width, recentPanel.Height, 12, 12));
         recentPanel.SizeChanged += (s, e) =>
@@ -85,7 +86,7 @@ public class DashboardPanel : UserControl
             Font = ThemeManager.TitleFont,
             ForeColor = ThemeManager.Primary,
             Dock = DockStyle.Top,
-            Height = 40,
+            Height = 45,
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
@@ -119,14 +120,14 @@ public class DashboardPanel : UserControl
     private void ArrangeCards()
     {
         if (_cardsPanel == null || _cardsPanel.Controls.Count == 0) return;
-        int gap = 16;
+        int gap = 18;
         int count = _cardsPanel.Controls.Count;
         int totalGaps = (count - 1) * gap;
         int cardWidth = (_cardsPanel.ClientSize.Width - totalGaps) / count;
-        if (cardWidth < 140) cardWidth = 140;
+        if (cardWidth < 150) cardWidth = 150;
 
         int cardHeight = _cardsPanel.ClientSize.Height - 10;
-        if (cardHeight < 80) cardHeight = 80;
+        if (cardHeight < 100) cardHeight = 100;
 
         foreach (Control c in _cardsPanel.Controls)
         {
@@ -139,9 +140,9 @@ public class DashboardPanel : UserControl
             // Reposition the accent bar width
             if (c.Controls.Count >= 4)
             {
-                // accent bar (index 0 when added)
-                var accent = c.Controls[c.Controls.Count - 1]; // last added = first in visual
-                if (accent is Panel accentPanel && accentPanel.Height <= 5)
+                // accent bar (last in Controls since we added it first)
+                var accent = c.Controls[c.Controls.Count - 1];
+                if (accent is Panel accentPanel && accentPanel.Height <= 6)
                 {
                     accentPanel.Width = cardWidth;
                 }
@@ -150,7 +151,7 @@ public class DashboardPanel : UserControl
                 var subtitleLbl = c.Controls[0]; // first added = last in Z-order
                 if (subtitleLbl is Label stl)
                 {
-                    stl.Location = new Point(20, cardHeight - 30);
+                    stl.Location = new Point(22, cardHeight - 32);
                 }
             }
         }
@@ -163,16 +164,16 @@ public class DashboardPanel : UserControl
     {
         var card = new Panel
         {
-            Size = new Size(240, 120),
+            Size = new Size(260, 140),
             BackColor = ThemeManager.Card,
-            Margin = new Padding(0, 0, 16, 0),
-            Padding = new Padding(20, 15, 20, 15),
+            Margin = new Padding(0, 0, 18, 0),
         };
         card.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, card.Width, card.Height, 12, 12));
 
+        // Thicker accent bar at top for visibility
         var accent = new Panel
         {
-            Size = new Size(card.Width, 3),
+            Size = new Size(card.Width, 5),
             Location = new Point(0, 0),
             BackColor = accentColor,
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
@@ -184,7 +185,7 @@ public class DashboardPanel : UserControl
             Text = title,
             Font = ThemeManager.SmallBoldFont,
             ForeColor = ThemeManager.TextSecondary,
-            Location = new Point(20, 18),
+            Location = new Point(22, 20),
             AutoSize = true,
             BackColor = Color.Transparent,
         };
@@ -193,9 +194,9 @@ public class DashboardPanel : UserControl
         var valueLbl = new Label
         {
             Text = value,
-            Font = new Font("Segoe UI", 24, FontStyle.Bold),
+            Font = new Font("Segoe UI", 28, FontStyle.Bold),
             ForeColor = ThemeManager.TextPrimary,
-            Location = new Point(18, 42),
+            Location = new Point(20, 48),
             AutoSize = true,
             BackColor = Color.Transparent,
         };
@@ -206,7 +207,7 @@ public class DashboardPanel : UserControl
             Text = subtitle,
             Font = ThemeManager.SmallFont,
             ForeColor = ThemeManager.TextMuted,
-            Location = new Point(20, 90),
+            Location = new Point(22, 108),
             AutoSize = true,
             BackColor = Color.Transparent,
         };

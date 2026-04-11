@@ -3,9 +3,9 @@ using desktop_pos.Helpers;
 namespace desktop_pos.Forms;
 
 /// <summary>
-/// Main application form with sidebar navigation and B Graphics branding.
+/// Main application form with sidebar navigation and ABC Graphics branding.
 /// Orange/gold theme with dark grey background for a modern, professional look.
-/// Fully responsive — adapts to all laptop and desktop screen sizes.
+/// Fully responsive and high-contrast for excellent readability.
 /// </summary>
 public class MainForm : Form
 {
@@ -39,7 +39,7 @@ public class MainForm : Form
     private void InitializeUI()
     {
         // ─── Form Settings ───
-        this.Text = "B Graphics — Service POS System";
+        this.Text = "ABC Graphics — CREATIVITY BEYOND LIMITS!";
         this.WindowState = FormWindowState.Maximized;
         this.MinimumSize = new Size(1024, 600);
         this.BackColor = ThemeManager.Background;
@@ -79,7 +79,7 @@ public class MainForm : Form
 
         _statusUser = new ToolStripStatusLabel
         {
-            Text = "👤 Admin  |  B Graphics POS v1.0",
+            Text = " Admin  |  ABC Graphics POS v1.0",
             TextAlign = ContentAlignment.MiddleRight,
             ForeColor = ThemeManager.Primary,
             Font = ThemeManager.SmallBoldFont,
@@ -89,19 +89,19 @@ public class MainForm : Form
         this.Controls.Add(_statusBar);
 
         // ═══════════════════════════════════════════════════
-        //  SIDEBAR (responsive width via Resize event)
+        //  SIDEBAR
         // ═══════════════════════════════════════════════════
         _sidebar = new Panel
         {
             Dock = DockStyle.Left,
+            Width = ThemeManager.SidebarWidth,
             BackColor = ThemeManager.SidebarBg,
         };
-        ApplySidebarWidth();
 
         // ─── Sidebar header with logo ───
         var sidebarHeader = new Panel
         {
-            Height = 90,
+            Height = 100,
             Dock = DockStyle.Top,
             BackColor = Color.Transparent,
             Padding = new Padding(15, 0, 15, 0),
@@ -110,22 +110,22 @@ public class MainForm : Form
         // Logo image
         var logoPicture = new PictureBox
         {
-            Size = new Size(45, 45),
-            Location = new Point(18, 22),
+            Size = new Size(48, 48),
+            Location = new Point(20, 25),
             SizeMode = PictureBoxSizeMode.Zoom,
             BackColor = Color.Transparent,
         };
-        var logoImg = ThemeManager.LoadLogo(45, 45);
+        var logoImg = ThemeManager.LoadLogo(48, 48);
         if (logoImg != null) logoPicture.Image = logoImg;
         sidebarHeader.Controls.Add(logoPicture);
 
         // Brand text
         var brandLabel = new Label
         {
-            Text = "B Graphics",
-            Font = new Font("Segoe UI", 16, FontStyle.Bold),
+            Text = "ABC Graphics",
+            Font = new Font("Segoe UI", 17, FontStyle.Bold),
             ForeColor = ThemeManager.Primary,
-            Location = new Point(68, 22),
+            Location = new Point(74, 22),
             AutoSize = true,
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
@@ -135,9 +135,9 @@ public class MainForm : Form
         var brandSub = new Label
         {
             Text = "SERVICE POS",
-            Font = new Font("Segoe UI", 8, FontStyle.Bold),
+            Font = new Font("Segoe UI", 9, FontStyle.Bold),
             ForeColor = ThemeManager.Accent,
-            Location = new Point(70, 50),
+            Location = new Point(76, 52),
             AutoSize = true,
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
@@ -149,7 +149,7 @@ public class MainForm : Form
         // Orange accent line under logo
         var accentLine = new Panel
         {
-            Height = 2,
+            Height = 3,
             Dock = DockStyle.Top,
             BackColor = ThemeManager.Primary,
         };
@@ -169,23 +169,22 @@ public class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = Color.Transparent,
-            Padding = new Padding(12, 18, 12, 0),
+            Padding = new Padding(12, 8, 12, 0),
             AutoScroll = true,
         };
 
         var navLabel = new Label
         {
             Text = "  NAVIGATION",
-            Font = new Font("Segoe UI", 8, FontStyle.Bold),
+            Font = new Font("Segoe UI", 9, FontStyle.Bold),
             ForeColor = ThemeManager.TextMuted,
-            Height = 30,
+            Height = 32,
             Dock = DockStyle.Top,
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
-        navContainer.Controls.Add(navLabel);
 
-        // Build nav items from bottom to top (DockStyle.Top stacking order)
+        // Build nav items from bottom up (DockStyle.Top stacking order)
         for (int i = _navItems.Count - 1; i >= 0; i--)
         {
             var idx = i;
@@ -194,6 +193,9 @@ public class MainForm : Form
             navContainer.Controls.Add(navPanel);
             _navPanels.Insert(0, navPanel);
         }
+
+        // Add navLabel LAST so it appears at the TOP (highest z-index = docked first)
+        navContainer.Controls.Add(navLabel);
 
         _sidebar.Controls.Add(navContainer);
 
@@ -208,7 +210,7 @@ public class MainForm : Form
 
         var footerLabel = new Label
         {
-            Text = "💼 B Graphics POS",
+            Text = " ABC Graphics POS",
             Font = ThemeManager.SmallBoldFont,
             ForeColor = ThemeManager.PrimaryLight,
             Dock = DockStyle.Fill,
@@ -235,10 +237,10 @@ public class MainForm : Form
         // Header bar
         _headerPanel = new Panel
         {
-            Height = 60,
+            Height = 65,
             Dock = DockStyle.Top,
             BackColor = ThemeManager.HeaderBg,
-            Padding = new Padding(25, 0, 25, 0),
+            Padding = new Padding(28, 0, 28, 0),
         };
 
         _headerTitle = new Label
@@ -266,7 +268,7 @@ public class MainForm : Form
         _headerPanel.Controls.Add(_dateTimeLabel);
 
         // Orange bottom accent on header
-        var headerAccent = new Panel { Height = 2, Dock = DockStyle.Bottom, BackColor = ThemeManager.Primary };
+        var headerAccent = new Panel { Height = 3, Dock = DockStyle.Bottom, BackColor = ThemeManager.Primary };
         _headerPanel.Controls.Add(headerAccent);
 
         rightPanel.Controls.Add(_headerPanel);
@@ -276,15 +278,27 @@ public class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = ThemeManager.Background,
-            Padding = new Padding(20),
+            Padding = new Padding(22),
         };
         rightPanel.Controls.Add(_contentPanel);
 
-        // Fix Z-order: content first (Fill), then header (Top)
+        // ═══════════════════════════════════════════════════
+        //  FIX DOCK Z-ORDER (critical for proper layout!)
+        //  Higher index = docked first. Fill must be at LOWEST index.
+        // ═══════════════════════════════════════════════════
+
+        // Inside rightPanel: header (Top) docks before content (Fill)
         rightPanel.Controls.SetChildIndex(_headerPanel, 1);
         rightPanel.Controls.SetChildIndex(_contentPanel, 0);
 
         this.Controls.Add(rightPanel);
+
+        // CRITICAL: Fix form-level dock z-order
+        // rightPanel (Fill) must be at lowest index so it docks LAST
+        // and fills the remaining space after sidebar and statusbar
+        this.Controls.SetChildIndex(rightPanel, 0);   // Fill → lowest index → docks last
+        this.Controls.SetChildIndex(_sidebar, 1);      // Left → docks second
+        this.Controls.SetChildIndex(_statusBar, 2);    // Bottom → docks first
 
         // ─── Respond to form resize for sidebar ───
         this.Resize += (s, e) => ApplySidebarWidth();
@@ -303,7 +317,6 @@ public class MainForm : Form
 
     /// <summary>
     /// Dynamically adjusts sidebar width based on the form's client width.
-    /// Narrower on smaller screens, standard on wider ones.
     /// </summary>
     private void ApplySidebarWidth()
     {
@@ -311,11 +324,11 @@ public class MainForm : Form
         int sidebarW;
 
         if (clientW < 1100)
-            sidebarW = 200;
+            sidebarW = 210;
         else if (clientW < 1400)
-            sidebarW = 230;
+            sidebarW = 240;
         else
-            sidebarW = ThemeManager.SidebarWidth; // 250
+            sidebarW = ThemeManager.SidebarWidth; // 260
 
         _sidebar.Width = sidebarW;
 
@@ -323,7 +336,7 @@ public class MainForm : Form
         foreach (var navPanel in _navPanels)
         {
             navPanel.Region = Region.FromHrgn(
-                ThemeManager.CreateRoundRectRgn(0, 0, sidebarW - 24, 46, 10, 10));
+                ThemeManager.CreateRoundRectRgn(0, 0, sidebarW - 24, 50, 10, 10));
         }
     }
 
@@ -331,20 +344,20 @@ public class MainForm : Form
     {
         var panel = new Panel
         {
-            Height = 46,
+            Height = 50,
             Dock = DockStyle.Top,
             BackColor = Color.Transparent,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 2, 0, 2),
             Tag = index,
         };
-        panel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, _sidebar.Width - 24, 46, 10, 10));
+        panel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, ThemeManager.SidebarWidth - 24, 50, 10, 10));
 
         var iconLbl = new Label
         {
             Text = icon,
-            Font = new Font("Segoe UI Emoji", 12),
-            Size = new Size(38, 46),
+            Font = new Font("Segoe UI Emoji", 13),
+            Size = new Size(40, 50),
             Location = new Point(12, 0),
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = Color.Transparent,
@@ -355,8 +368,8 @@ public class MainForm : Form
             Text = label,
             Font = ThemeManager.SidebarFont,
             ForeColor = ThemeManager.TextSecondary,
-            Location = new Point(52, 0),
-            Size = new Size(160, 46),
+            Location = new Point(54, 0),
+            Size = new Size(170, 50),
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
@@ -365,12 +378,12 @@ public class MainForm : Form
         // Active indicator bar (orange when active)
         var indicator = new Panel
         {
-            Width = 3,
+            Width = 4,
             Height = 30,
-            Location = new Point(0, 8),
+            Location = new Point(0, 10),
             BackColor = Color.Transparent,
         };
-        indicator.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 3, 30, 2, 2));
+        indicator.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 4, 30, 2, 2));
 
         panel.Controls.AddRange(new Control[] { indicator, iconLbl, textLbl });
 
@@ -386,7 +399,7 @@ public class MainForm : Form
         void OnEnter(object? s, EventArgs e)
         {
             if ((int)panel.Tag! != _activeNavIndex)
-                panel.BackColor = Color.FromArgb(20, 245, 124, 0); // subtle orange glow
+                panel.BackColor = Color.FromArgb(25, 255, 140, 0);
         }
         void OnLeave(object? s, EventArgs e)
         {
@@ -413,17 +426,14 @@ public class MainForm : Form
             var navPanel = _navPanels[i];
             var isActive = i == index;
 
-            // Active: orange tinted background
             navPanel.BackColor = isActive
-                ? Color.FromArgb(35, ThemeManager.Primary.R, ThemeManager.Primary.G, ThemeManager.Primary.B)
+                ? Color.FromArgb(40, ThemeManager.Primary.R, ThemeManager.Primary.G, ThemeManager.Primary.B)
                 : Color.Transparent;
 
-            // Orange indicator bar
             var indicator = navPanel.Controls[0] as Panel;
             if (indicator != null)
                 indicator.BackColor = isActive ? ThemeManager.Primary : Color.Transparent;
 
-            // Text color: white when active, grey otherwise
             var textLabel = navPanel.Controls[2] as Label;
             if (textLabel != null)
             {

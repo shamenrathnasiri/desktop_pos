@@ -9,7 +9,7 @@ namespace desktop_pos.Forms;
 /// <summary>
 /// Bill/Invoice creation panel. Supports customer selection, adding/removing services,
 /// auto-calculation, printing, and saving to database.
-/// Fully responsive — uses proportional SplitContainer instead of fixed widths.
+/// Fully responsive with proportional SplitContainer and high-contrast UI.
 /// </summary>
 public class BillPanel : UserControl
 {
@@ -58,9 +58,8 @@ public class BillPanel : UserControl
             BackColor = ThemeManager.Background,
             SplitterWidth = 15,
             BorderStyle = BorderStyle.None,
-            SplitterDistance = 500, // Will be recalculated
+            SplitterDistance = 500,
         };
-        // Make splitter bar invisible
         splitter.Paint += (s, e) =>
         {
             e.Graphics.Clear(ThemeManager.Background);
@@ -73,7 +72,7 @@ public class BillPanel : UserControl
         {
             Dock = DockStyle.Fill,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(20),
+            Padding = new Padding(22),
         };
         leftPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, leftPanel.Width, leftPanel.Height, 12, 12));
         leftPanel.SizeChanged += (s, e) =>
@@ -81,12 +80,13 @@ public class BillPanel : UserControl
 
         var svcHeader = ThemeManager.CreateLabel("✂️  Available Services", ThemeManager.TitleFont, ThemeManager.Primary);
         svcHeader.Dock = DockStyle.Top;
-        svcHeader.Height = 35;
+        svcHeader.Height = 40;
+        svcHeader.TextAlign = ContentAlignment.MiddleLeft;
         leftPanel.Controls.Add(svcHeader);
 
-        var svcHintLabel = ThemeManager.CreateLabel("Select a service and click 'Add to Bill' →", ThemeManager.SmallFont, ThemeManager.TextMuted);
+        var svcHintLabel = ThemeManager.CreateLabel("Select a service and click 'Add to Bill' below", ThemeManager.SmallFont, ThemeManager.TextMuted);
         svcHintLabel.Dock = DockStyle.Top;
-        svcHintLabel.Height = 25;
+        svcHintLabel.Height = 28;
         leftPanel.Controls.Add(svcHintLabel);
 
         _dgvAvailableServices = new DataGridView { Dock = DockStyle.Fill };
@@ -94,13 +94,13 @@ public class BillPanel : UserControl
 
         _dgvAvailableServices.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "ID", Width = 50 });
         _dgvAvailableServices.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Service Name" });
-        _dgvAvailableServices.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "Price", Width = 100 });
+        _dgvAvailableServices.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "Price", Width = 110 });
         _dgvAvailableServices.Columns.Add(new DataGridViewTextBoxColumn { Name = "Description", HeaderText = "Description" });
 
         leftPanel.Controls.Add(_dgvAvailableServices);
 
-        // Add to bill button at bottom of left panel
-        _btnAddToBill = ThemeManager.CreateButton("➕ Add to Bill →", ThemeManager.Primary, 200, 40);
+        // Add to bill button at bottom
+        _btnAddToBill = ThemeManager.CreateButton("➕  Add to Bill  →", ThemeManager.Primary, 220, 46);
         _btnAddToBill.Dock = DockStyle.Bottom;
         _btnAddToBill.Click += BtnAddToBill_Click;
         leftPanel.Controls.Add(_btnAddToBill);
@@ -114,7 +114,7 @@ public class BillPanel : UserControl
         {
             Dock = DockStyle.Fill,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(20),
+            Padding = new Padding(22),
         };
         rightPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, rightPanel.Width, rightPanel.Height, 12, 12));
         rightPanel.SizeChanged += (s, e) =>
@@ -124,7 +124,7 @@ public class BillPanel : UserControl
         var billHeaderPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 60,
+            Height = 65,
             BackColor = Color.Transparent,
         };
 
@@ -133,7 +133,7 @@ public class BillPanel : UserControl
         billHeaderPanel.Controls.Add(_lblBillNumber);
 
         _lblBillDate = ThemeManager.CreateLabel(DateTime.Now.ToString("MMM dd, yyyy  hh:mm tt"), ThemeManager.SmallFont, ThemeManager.TextSecondary);
-        _lblBillDate.Location = new Point(0, 35);
+        _lblBillDate.Location = new Point(0, 38);
         billHeaderPanel.Controls.Add(_lblBillDate);
 
         rightPanel.Controls.Add(billHeaderPanel);
@@ -142,13 +142,13 @@ public class BillPanel : UserControl
         var custPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 65,
+            Height = 72,
             BackColor = Color.Transparent,
         };
 
-        var lblCust = ThemeManager.CreateLabel("Customer:");
+        var lblCust = ThemeManager.CreateLabel("Customer:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
         lblCust.Dock = DockStyle.Top;
-        lblCust.Height = 22;
+        lblCust.Height = 26;
         custPanel.Controls.Add(lblCust);
 
         _cmbCustomer = ThemeManager.CreateComboBox(370);
@@ -156,7 +156,6 @@ public class BillPanel : UserControl
         _cmbCustomer.Height = ThemeManager.InputHeight;
         custPanel.Controls.Add(_cmbCustomer);
 
-        // Fix Z-order: label on top, combo below
         custPanel.Controls.SetChildIndex(lblCust, 1);
         custPanel.Controls.SetChildIndex(_cmbCustomer, 0);
 
@@ -165,32 +164,33 @@ public class BillPanel : UserControl
         // Bill Items Grid heading
         var billItemsLabel = ThemeManager.CreateLabel("🧾  Bill Items", ThemeManager.TitleFont, ThemeManager.Primary);
         billItemsLabel.Dock = DockStyle.Top;
-        billItemsLabel.Height = 30;
+        billItemsLabel.Height = 38;
+        billItemsLabel.TextAlign = ContentAlignment.MiddleLeft;
         rightPanel.Controls.Add(billItemsLabel);
 
         _dgvBillItems = new DataGridView { Dock = DockStyle.Fill };
         ThemeManager.StyleDataGridView(_dgvBillItems);
 
         _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ServiceName", HeaderText = "Service" });
-        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "Price", Width = 80 });
-        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Qty", HeaderText = "Qty", Width = 50 });
-        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "LineTotal", HeaderText = "Total", Width = 80 });
+        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "Price", Width = 90 });
+        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Qty", HeaderText = "Qty", Width = 60 });
+        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "LineTotal", HeaderText = "Total", Width = 90 });
 
         rightPanel.Controls.Add(_dgvBillItems);
 
         // Remove from bill button
-        _btnRemoveFromBill = ThemeManager.CreateButton("❌ Remove Selected", ThemeManager.Danger, 370, 35);
+        _btnRemoveFromBill = ThemeManager.CreateButton("❌  Remove Selected", ThemeManager.Danger, 370, 38);
         _btnRemoveFromBill.Dock = DockStyle.Bottom;
         _btnRemoveFromBill.Click += BtnRemoveFromBill_Click;
         rightPanel.Controls.Add(_btnRemoveFromBill);
 
-        // Totals section — responsive using dock and anchoring
+        // Totals section — clear, large numbers
         var totalsPanel = new Panel
         {
             Dock = DockStyle.Bottom,
-            Height = 75,
+            Height = 85,
             BackColor = ThemeManager.Card,
-            Padding = new Padding(15, 10, 15, 10),
+            Padding = new Padding(18, 12, 18, 12),
         };
         totalsPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, totalsPanel.Width, totalsPanel.Height, 8, 8));
         totalsPanel.SizeChanged += (s, e) =>
@@ -198,22 +198,22 @@ public class BillPanel : UserControl
 
         // Subtotal row
         var lblSubtotalTitle = ThemeManager.CreateLabel("Subtotal:", ThemeManager.BodyFont, ThemeManager.TextSecondary);
-        lblSubtotalTitle.Location = new Point(15, 10);
+        lblSubtotalTitle.Location = new Point(18, 12);
         totalsPanel.Controls.Add(lblSubtotalTitle);
 
         _lblSubtotal = ThemeManager.CreateLabel("$0.00", ThemeManager.BodyBoldFont, ThemeManager.TextPrimary);
         _lblSubtotal.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        _lblSubtotal.Location = new Point(totalsPanel.Width - 120, 10);
+        _lblSubtotal.Location = new Point(totalsPanel.Width - 120, 12);
         totalsPanel.Controls.Add(_lblSubtotal);
 
-        // Total row
-        var lblTotalTitle = ThemeManager.CreateLabel("TOTAL:", ThemeManager.TitleFont, ThemeManager.Accent);
-        lblTotalTitle.Location = new Point(15, 38);
+        // Total row — big and bright
+        var lblTotalTitle = ThemeManager.CreateLabel("TOTAL:", new Font("Segoe UI", 14, FontStyle.Bold), ThemeManager.Accent);
+        lblTotalTitle.Location = new Point(18, 42);
         totalsPanel.Controls.Add(lblTotalTitle);
 
-        _lblTotal = ThemeManager.CreateLabel("$0.00", new Font("Segoe UI", 16, FontStyle.Bold), ThemeManager.Accent);
+        _lblTotal = ThemeManager.CreateLabel("$0.00", new Font("Segoe UI", 18, FontStyle.Bold), ThemeManager.Accent);
         _lblTotal.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        _lblTotal.Location = new Point(totalsPanel.Width - 140, 32);
+        _lblTotal.Location = new Point(totalsPanel.Width - 150, 38);
         totalsPanel.Controls.Add(_lblTotal);
 
         rightPanel.Controls.Add(totalsPanel);
@@ -222,24 +222,24 @@ public class BillPanel : UserControl
         var bottomBtnPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 50,
+            Height = 55,
             BackColor = Color.Transparent,
             Padding = new Padding(0, 8, 0, 0),
             WrapContents = true,
         };
 
-        _btnSaveBill = ThemeManager.CreateButton("💾 Save Bill", ThemeManager.Success, 118, 38);
-        _btnSaveBill.Margin = new Padding(0, 0, 6, 0);
+        _btnSaveBill = ThemeManager.CreateButton("💾  Save Bill", ThemeManager.Success, 130, 42);
+        _btnSaveBill.Margin = new Padding(0, 0, 8, 0);
         _btnSaveBill.Click += BtnSaveBill_Click;
         bottomBtnPanel.Controls.Add(_btnSaveBill);
 
-        _btnPrintBill = ThemeManager.CreateButton("🖨️ Print", ThemeManager.Info, 118, 38);
-        _btnPrintBill.Margin = new Padding(0, 0, 6, 0);
+        _btnPrintBill = ThemeManager.CreateButton("🖨️  Print", ThemeManager.Info, 120, 42);
+        _btnPrintBill.Margin = new Padding(0, 0, 8, 0);
         _btnPrintBill.Click += BtnPrintBill_Click;
         bottomBtnPanel.Controls.Add(_btnPrintBill);
 
-        _btnNewBill = ThemeManager.CreateButton("📄 New Bill", ThemeManager.Primary, 118, 38);
-        _btnNewBill.Margin = new Padding(0, 0, 6, 0);
+        _btnNewBill = ThemeManager.CreateButton("📄  New Bill", ThemeManager.Primary, 130, 42);
+        _btnNewBill.Margin = new Padding(0, 0, 8, 0);
         _btnNewBill.Click += (s, e) => StartNewBill();
         bottomBtnPanel.Controls.Add(_btnNewBill);
 
@@ -247,12 +247,11 @@ public class BillPanel : UserControl
 
         splitter.Panel2.Controls.Add(rightPanel);
 
-        // Set initial splitter ratio after it's sized
+        // Set initial splitter ratio
         this.Controls.Add(splitter);
         splitter.SplitterDistance = (int)(splitter.Width * 0.55);
         splitter.Resize += (s, e) =>
         {
-            // Keep 55/45 ratio on resize if user hasn't manually dragged it
             if (splitter.Width > 0)
             {
                 try { splitter.SplitterDistance = (int)(splitter.Width * 0.55); }
@@ -433,7 +432,6 @@ public class BillPanel : UserControl
             MessageBox.Show($"Bill {_currentBillNumber} saved successfully! ✅\nTotal: ${subtotal:N2}",
                 "Bill Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            // Raise event to update dashboard
             BillSaved?.Invoke();
         }
         catch (Exception ex)
@@ -489,8 +487,7 @@ public class BillPanel : UserControl
         var bodyFont = new Font("Segoe UI", 10);
         var smallFont = new Font("Segoe UI", 9);
 
-        // ─── Header ───
-        g.DrawString("B GRAPHICS — SERVICE POS", titleFont, Brushes.Black, leftMargin, y);
+        g.DrawString("ABC GRAPHICS — CREATIVITY BEYOND LIMITS!", titleFont, Brushes.Black, leftMargin, y);
         y += 35;
         g.DrawString($"Bill Number: {_currentBillNumber}", headerFont, Brushes.Black, leftMargin, y);
         y += 22;
@@ -501,11 +498,9 @@ public class BillPanel : UserControl
         g.DrawString($"Customer: {customerName}", bodyFont, Brushes.Black, leftMargin, y);
         y += 30;
 
-        // ─── Separator ───
         g.DrawLine(new Pen(Color.Black, 1.5f), leftMargin, y, leftMargin + pageWidth, y);
         y += 10;
 
-        // ─── Column headers ───
         g.DrawString("Service", headerFont, Brushes.Black, leftMargin, y);
         g.DrawString("Price", headerFont, Brushes.Black, leftMargin + 250, y);
         g.DrawString("Qty", headerFont, Brushes.Black, leftMargin + 350, y);
@@ -515,7 +510,6 @@ public class BillPanel : UserControl
         g.DrawLine(Pens.Gray, leftMargin, y, leftMargin + pageWidth, y);
         y += 8;
 
-        // ─── Items ───
         var items = _lastSavedBill?.Items ?? _currentBillItems;
         foreach (var item in items)
         {
@@ -527,7 +521,6 @@ public class BillPanel : UserControl
             y += 22;
         }
 
-        // ─── Totals ───
         y += 5;
         g.DrawLine(new Pen(Color.Black, 1.5f), leftMargin, y, leftMargin + pageWidth, y);
         y += 12;
@@ -542,7 +535,6 @@ public class BillPanel : UserControl
         g.DrawString($"${subtotal:N2}", totalFont, Brushes.Black, leftMargin + 400, y);
         y += 40;
 
-        // ─── Footer ───
         g.DrawLine(Pens.Gray, leftMargin, y, leftMargin + pageWidth, y);
         y += 15;
         g.DrawString("Thank you for your business!", new Font("Segoe UI", 10, FontStyle.Italic), Brushes.Gray,

@@ -7,7 +7,7 @@ namespace desktop_pos.Forms;
 
 /// <summary>
 /// Customer management panel with full CRUD, search, and validation.
-/// Fully responsive — uses TableLayoutPanel for form fields and Dock-based search.
+/// Fully responsive and high-contrast with large readable text.
 /// </summary>
 public class CustomersPanel : UserControl
 {
@@ -38,9 +38,9 @@ public class CustomersPanel : UserControl
         var topPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 235,
+            Height = 280,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(25, 15, 25, 10),
+            Padding = new Padding(25, 18, 25, 12),
         };
         topPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, topPanel.Width, topPanel.Height, 12, 12));
         topPanel.SizeChanged += (s, e) =>
@@ -49,20 +49,19 @@ public class CustomersPanel : UserControl
         // Section title
         var sectionTitle = ThemeManager.CreateLabel("👥  Customer Information", ThemeManager.TitleFont, ThemeManager.Primary);
         sectionTitle.Dock = DockStyle.Top;
-        sectionTitle.Height = 30;
+        sectionTitle.Height = 35;
         topPanel.Controls.Add(sectionTitle);
 
         // ─── Form fields in TableLayoutPanel for responsive layout ───
         var formTable = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 140,
+            Height = 145,
             ColumnCount = 4,
             RowCount = 2,
             BackColor = Color.Transparent,
-            Padding = new Padding(0, 5, 0, 0),
+            Padding = new Padding(0, 8, 0, 0),
         };
-        // 4 columns: 2 pairs of (label + field), each pair takes 50%
         formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
         formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
         formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
@@ -94,30 +93,30 @@ public class CustomersPanel : UserControl
         var btnFlow = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 45,
+            Height = 52,
             BackColor = Color.Transparent,
             WrapContents = true,
-            Padding = new Padding(0, 3, 0, 0),
+            Padding = new Padding(0, 5, 0, 0),
         };
 
-        _btnAdd = ThemeManager.CreateButton("➕ Add", ThemeManager.Success, 120);
+        _btnAdd = ThemeManager.CreateButton("➕  Add Customer", ThemeManager.Success, 155);
         _btnAdd.Click += BtnAdd_Click;
 
-        _btnEdit = ThemeManager.CreateButton("✏️ Update", ThemeManager.Info, 120);
+        _btnEdit = ThemeManager.CreateButton("✏️  Update", ThemeManager.Info, 135);
         _btnEdit.Click += BtnEdit_Click;
         _btnEdit.Enabled = false;
 
-        _btnDelete = ThemeManager.CreateButton("❌ Delete", ThemeManager.Danger, 120);
+        _btnDelete = ThemeManager.CreateButton("❌  Delete", ThemeManager.Danger, 135);
         _btnDelete.Click += BtnDelete_Click;
         _btnDelete.Enabled = false;
 
-        _btnClear = ThemeManager.CreateButton("🔄 Clear", ThemeManager.Card, 120);
+        _btnClear = ThemeManager.CreateButton("🔄  Clear", ThemeManager.Card, 120);
         _btnClear.Click += (s, e) => ClearForm();
 
-        _btnAdd.Margin = new Padding(0, 0, 8, 0);
-        _btnEdit.Margin = new Padding(0, 0, 8, 0);
-        _btnDelete.Margin = new Padding(0, 0, 8, 0);
-        _btnClear.Margin = new Padding(0, 0, 8, 0);
+        _btnAdd.Margin = new Padding(0, 0, 10, 0);
+        _btnEdit.Margin = new Padding(0, 0, 10, 0);
+        _btnDelete.Margin = new Padding(0, 0, 10, 0);
+        _btnClear.Margin = new Padding(0, 0, 10, 0);
 
         btnFlow.Controls.AddRange(new Control[] { _btnAdd, _btnEdit, _btnDelete, _btnClear });
         topPanel.Controls.Add(btnFlow);
@@ -142,27 +141,34 @@ public class CustomersPanel : UserControl
         {
             Dock = DockStyle.Fill,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(25, 15, 25, 15),
+            Padding = new Padding(25, 18, 25, 18),
         };
         bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
         bottomPanel.SizeChanged += (s, e) =>
             bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
 
-        // Search bar — responsive: fills top of bottom panel
-        var searchPanel = new Panel
+        // Section header with search
+        var searchRow = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 50,
+            Height = 55,
             BackColor = Color.Transparent,
         };
 
-        _txtSearch = ThemeManager.CreateTextBox("🔍  Search by name or phone...", 350);
-        _txtSearch.Dock = DockStyle.Fill;
-        _txtSearch.MaximumSize = new Size(500, 0);  // Don't grow beyond 500px
-        _txtSearch.TextChanged += (s, e) => RefreshData();
-        searchPanel.Controls.Add(_txtSearch);
+        var gridTitle = ThemeManager.CreateLabel("📋  Customer List", ThemeManager.TitleFont, ThemeManager.Primary);
+        gridTitle.Dock = DockStyle.Left;
+        gridTitle.TextAlign = ContentAlignment.MiddleLeft;
+        gridTitle.AutoSize = false;
+        gridTitle.Width = 200;
+        searchRow.Controls.Add(gridTitle);
 
-        bottomPanel.Controls.Add(searchPanel);
+        _txtSearch = ThemeManager.CreateTextBox("🔍  Search by name or phone...", 350);
+        _txtSearch.Dock = DockStyle.Right;
+        _txtSearch.Width = 380;
+        _txtSearch.TextChanged += (s, e) => RefreshData();
+        searchRow.Controls.Add(_txtSearch);
+
+        bottomPanel.Controls.Add(searchRow);
 
         // DataGridView fills remaining space
         _dgvCustomers = new DataGridView { Dock = DockStyle.Fill };
@@ -171,14 +177,14 @@ public class CustomersPanel : UserControl
         _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "ID", Width = 60 });
         _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Name" });
         _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Email", HeaderText = "Email" });
-        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Phone", HeaderText = "Phone", Width = 130 });
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Phone", HeaderText = "Phone", Width = 140 });
         _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Address", HeaderText = "Address" });
-        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "CreatedDate", HeaderText = "Added On", Width = 120 });
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "CreatedDate", HeaderText = "Added On", Width = 130 });
 
         _dgvCustomers.CellClick += DgvCustomers_CellClick;
         bottomPanel.Controls.Add(_dgvCustomers);
 
-        bottomPanel.Controls.SetChildIndex(searchPanel, 1);
+        bottomPanel.Controls.SetChildIndex(searchRow, 1);
         bottomPanel.Controls.SetChildIndex(_dgvCustomers, 0);
 
         this.Controls.Add(bottomPanel);
@@ -197,12 +203,12 @@ public class CustomersPanel : UserControl
         {
             Dock = DockStyle.Fill,
             BackColor = Color.Transparent,
-            Padding = new Padding(0, 0, 15, 5),
+            Padding = new Padding(0, 0, 15, 8),
         };
 
-        var lbl = ThemeManager.CreateLabel(label);
+        var lbl = ThemeManager.CreateLabel(label, ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
         lbl.Dock = DockStyle.Top;
-        lbl.Height = 22;
+        lbl.Height = 26;
 
         textBox = ThemeManager.CreateTextBox(placeholder, 100);
         textBox.Dock = DockStyle.Top;

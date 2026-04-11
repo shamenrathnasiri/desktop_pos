@@ -8,7 +8,7 @@ namespace desktop_pos.Forms;
 
 /// <summary>
 /// Reports panel with date range filtering, summary stats, CSV export, and print.
-/// Fully responsive — uses TableLayoutPanel and FlowLayoutPanel for all controls.
+/// Fully responsive with FlowLayoutPanel and high-contrast for readability.
 /// </summary>
 public class ReportsPanel : UserControl
 {
@@ -35,15 +35,14 @@ public class ReportsPanel : UserControl
     private void InitializeUI()
     {
         // ═══════════════════════════════════════════════════
-        // TOP SECTION: Date pickers + buttons + summary cards
-        // All responsive using Dock + FlowLayoutPanel
+        // TOP SECTION: Date pickers + buttons + summary
         // ═══════════════════════════════════════════════════
         var topPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 160,
+            Height = 175,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(25, 15, 25, 15),
+            Padding = new Padding(25, 18, 25, 15),
         };
         topPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, topPanel.Width, topPanel.Height, 12, 12));
         topPanel.SizeChanged += (s, e) =>
@@ -52,112 +51,111 @@ public class ReportsPanel : UserControl
         // Section title
         var sectionTitle = ThemeManager.CreateLabel("📊  Sales Report", ThemeManager.TitleFont, ThemeManager.Primary);
         sectionTitle.Dock = DockStyle.Top;
-        sectionTitle.Height = 30;
+        sectionTitle.Height = 35;
         topPanel.Controls.Add(sectionTitle);
 
         // ─── Controls row — FlowLayoutPanel for responsive wrapping ───
         var controlsFlow = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 70,
+            Height = 75,
             BackColor = Color.Transparent,
             WrapContents = true,
             Padding = new Padding(0, 5, 0, 0),
         };
 
         // From date
-        var fromPanel = new Panel { Size = new Size(210, 55), Margin = new Padding(0, 0, 10, 0) };
-        var lblFrom = ThemeManager.CreateLabel("From Date:");
+        var fromPanel = new Panel { Size = new Size(220, 60), Margin = new Padding(0, 0, 12, 0) };
+        var lblFrom = ThemeManager.CreateLabel("From Date:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
         lblFrom.Location = new Point(0, 0);
         fromPanel.Controls.Add(lblFrom);
-        _dtpFrom = ThemeManager.CreateDatePicker(200);
-        _dtpFrom.Location = new Point(0, 22);
+        _dtpFrom = ThemeManager.CreateDatePicker(210);
+        _dtpFrom.Location = new Point(0, 24);
         _dtpFrom.Value = DateTime.Today.AddMonths(-1);
         fromPanel.Controls.Add(_dtpFrom);
         controlsFlow.Controls.Add(fromPanel);
 
         // To date
-        var toPanel = new Panel { Size = new Size(210, 55), Margin = new Padding(0, 0, 10, 0) };
-        var lblTo = ThemeManager.CreateLabel("To Date:");
+        var toPanel = new Panel { Size = new Size(220, 60), Margin = new Padding(0, 0, 12, 0) };
+        var lblTo = ThemeManager.CreateLabel("To Date:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
         lblTo.Location = new Point(0, 0);
         toPanel.Controls.Add(lblTo);
-        _dtpTo = ThemeManager.CreateDatePicker(200);
-        _dtpTo.Location = new Point(0, 22);
+        _dtpTo = ThemeManager.CreateDatePicker(210);
+        _dtpTo.Location = new Point(0, 24);
         _dtpTo.Value = DateTime.Today;
         toPanel.Controls.Add(_dtpTo);
         controlsFlow.Controls.Add(toPanel);
 
         // Buttons
-        _btnGenerate = ThemeManager.CreateButton("🔍 Generate", ThemeManager.Primary, 130);
-        _btnGenerate.Margin = new Padding(0, 20, 8, 0);
+        _btnGenerate = ThemeManager.CreateButton("🔍  Generate", ThemeManager.Primary, 140);
+        _btnGenerate.Margin = new Padding(0, 22, 10, 0);
         _btnGenerate.Click += BtnGenerate_Click;
         controlsFlow.Controls.Add(_btnGenerate);
 
-        _btnExportCsv = ThemeManager.CreateButton("📥 Export CSV", ThemeManager.Success, 130);
-        _btnExportCsv.Margin = new Padding(0, 20, 8, 0);
+        _btnExportCsv = ThemeManager.CreateButton("📥  Export CSV", ThemeManager.Success, 140);
+        _btnExportCsv.Margin = new Padding(0, 22, 10, 0);
         _btnExportCsv.Click += BtnExportCsv_Click;
         controlsFlow.Controls.Add(_btnExportCsv);
 
-        _btnPrint = ThemeManager.CreateButton("🖨️ Print Report", ThemeManager.Info, 130);
-        _btnPrint.Margin = new Padding(0, 20, 8, 0);
+        _btnPrint = ThemeManager.CreateButton("🖨️  Print Report", ThemeManager.Info, 145);
+        _btnPrint.Margin = new Padding(0, 22, 10, 0);
         _btnPrint.Click += BtnPrint_Click;
         controlsFlow.Controls.Add(_btnPrint);
 
         topPanel.Controls.Add(controlsFlow);
 
-        // ─── Summary cards row — FlowLayoutPanel ───
+        // ─── Summary cards row ───
         var summaryFlow = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 45,
+            Height = 50,
             BackColor = Color.Transparent,
             WrapContents = true,
-            Padding = new Padding(0, 3, 0, 0),
+            Padding = new Padding(0, 5, 0, 0),
         };
 
         var summaryCard1 = new Panel
         {
-            Size = new Size(195, 38),
+            Size = new Size(210, 42),
             BackColor = ThemeManager.Card,
-            Margin = new Padding(0, 0, 12, 0),
+            Margin = new Padding(0, 0, 15, 0),
         };
-        summaryCard1.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 195, 38, 8, 8));
+        summaryCard1.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 210, 42, 8, 8));
         summaryCard1.SizeChanged += (s, e) =>
             summaryCard1.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, summaryCard1.Width, summaryCard1.Height, 8, 8));
 
-        var billsIcon = ThemeManager.CreateLabel("🧾 Total Bills:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
-        billsIcon.Location = new Point(10, 9);
+        var billsIcon = ThemeManager.CreateLabel("🧾  Total Bills:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
+        billsIcon.Location = new Point(12, 10);
         summaryCard1.Controls.Add(billsIcon);
 
         _lblTotalBills = ThemeManager.CreateLabel("0", ThemeManager.BodyBoldFont, ThemeManager.Warning);
-        _lblTotalBills.Location = new Point(130, 8);
+        _lblTotalBills.Location = new Point(145, 10);
         summaryCard1.Controls.Add(_lblTotalBills);
 
         summaryFlow.Controls.Add(summaryCard1);
 
         var summaryCard2 = new Panel
         {
-            Size = new Size(230, 38),
+            Size = new Size(250, 42),
             BackColor = ThemeManager.Card,
-            Margin = new Padding(0, 0, 12, 0),
+            Margin = new Padding(0, 0, 15, 0),
         };
-        summaryCard2.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 230, 38, 8, 8));
+        summaryCard2.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 250, 42, 8, 8));
         summaryCard2.SizeChanged += (s, e) =>
             summaryCard2.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, summaryCard2.Width, summaryCard2.Height, 8, 8));
 
-        var revIcon = ThemeManager.CreateLabel("💰 Total Revenue:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
-        revIcon.Location = new Point(10, 9);
+        var revIcon = ThemeManager.CreateLabel("💰  Total Revenue:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
+        revIcon.Location = new Point(12, 10);
         summaryCard2.Controls.Add(revIcon);
 
         _lblTotalRevenue = ThemeManager.CreateLabel("$0.00", ThemeManager.BodyBoldFont, ThemeManager.Accent);
-        _lblTotalRevenue.Location = new Point(148, 8);
+        _lblTotalRevenue.Location = new Point(165, 10);
         summaryCard2.Controls.Add(_lblTotalRevenue);
 
         summaryFlow.Controls.Add(summaryCard2);
 
         topPanel.Controls.Add(summaryFlow);
 
-        // Fix Z-order (Dock.Top stacking: last added appears at top)
         topPanel.Controls.SetChildIndex(sectionTitle, 2);
         topPanel.Controls.SetChildIndex(controlsFlow, 1);
         topPanel.Controls.SetChildIndex(summaryFlow, 0);
@@ -177,26 +175,34 @@ public class ReportsPanel : UserControl
         {
             Dock = DockStyle.Fill,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(25, 15, 25, 15),
+            Padding = new Padding(25, 18, 25, 18),
         };
         bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
         bottomPanel.SizeChanged += (s, e) =>
             bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
 
+        var gridTitle = ThemeManager.CreateLabel("📋  Report Results", ThemeManager.TitleFont, ThemeManager.Primary);
+        gridTitle.Dock = DockStyle.Top;
+        gridTitle.Height = 40;
+        gridTitle.TextAlign = ContentAlignment.MiddleLeft;
+        bottomPanel.Controls.Add(gridTitle);
+
         _dgvReport = new DataGridView { Dock = DockStyle.Fill };
         ThemeManager.StyleDataGridView(_dgvReport);
 
-        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "BillNumber", HeaderText = "Bill #", Width = 120 });
+        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "BillNumber", HeaderText = "Bill #", Width = 130 });
         _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "Customer", HeaderText = "Customer Name" });
-        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "Date", HeaderText = "Date", Width = 170 });
-        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "Subtotal", HeaderText = "Subtotal", Width = 110 });
-        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "Total", HeaderText = "Total", Width = 110 });
+        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "Date", HeaderText = "Date", Width = 180 });
+        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "Subtotal", HeaderText = "Subtotal", Width = 120 });
+        _dgvReport.Columns.Add(new DataGridViewTextBoxColumn { Name = "Total", HeaderText = "Total", Width = 120 });
 
         bottomPanel.Controls.Add(_dgvReport);
 
+        bottomPanel.Controls.SetChildIndex(gridTitle, 1);
+        bottomPanel.Controls.SetChildIndex(_dgvReport, 0);
+
         this.Controls.Add(bottomPanel);
 
-        // Fix Z-order
         this.Controls.SetChildIndex(topPanel, 2);
         this.Controls.SetChildIndex(spacer, 1);
         this.Controls.SetChildIndex(bottomPanel, 0);
@@ -275,7 +281,6 @@ public class ReportsPanel : UserControl
                     sb.AppendLine($"\"{bill.BillNumber}\",\"{bill.CustomerName}\",\"{bill.BillDate:yyyy-MM-dd HH:mm}\",{bill.Subtotal:F2},{bill.Total:F2}");
                 }
 
-                // Append summary
                 sb.AppendLine();
                 sb.AppendLine($"Total Bills:,{_reportBills.Count}");
                 sb.AppendLine($"Total Revenue:,{_reportBills.Sum(b => b.Total):F2}");
@@ -336,19 +341,16 @@ public class ReportsPanel : UserControl
         var headerFont = new Font("Segoe UI", 10, FontStyle.Bold);
         var bodyFont = new Font("Segoe UI", 9);
 
-        // Title
-        g.DrawString("B GRAPHICS — SALES REPORT", titleFont, Brushes.Black, leftMargin, y);
+        g.DrawString("ABC GRAPHICS — SALES REPORT", titleFont, Brushes.Black, leftMargin, y);
         y += 30;
         g.DrawString($"Period: {_dtpFrom.Value:MMM dd, yyyy} — {_dtpTo.Value:MMM dd, yyyy}", bodyFont, Brushes.Gray, leftMargin, y);
         y += 20;
         g.DrawString($"Generated: {DateTime.Now:MMM dd, yyyy hh:mm tt}", bodyFont, Brushes.Gray, leftMargin, y);
         y += 25;
 
-        // Separator
         g.DrawLine(new Pen(Color.Black, 1.5f), leftMargin, y, leftMargin + pageWidth, y);
         y += 10;
 
-        // Column headers
         g.DrawString("Bill #", headerFont, Brushes.Black, leftMargin, y);
         g.DrawString("Customer", headerFont, Brushes.Black, leftMargin + 100, y);
         g.DrawString("Date", headerFont, Brushes.Black, leftMargin + 300, y);
@@ -357,10 +359,9 @@ public class ReportsPanel : UserControl
         g.DrawLine(Pens.Gray, leftMargin, y, leftMargin + pageWidth, y);
         y += 8;
 
-        // Data rows
         foreach (var bill in _reportBills)
         {
-            if (y > e.PageBounds.Height - 80) break; // Don't overflow page
+            if (y > e.PageBounds.Height - 80) break;
 
             g.DrawString(bill.BillNumber, bodyFont, Brushes.Black, leftMargin, y);
             g.DrawString(bill.CustomerName, bodyFont, Brushes.Black, leftMargin + 100, y);
@@ -369,7 +370,6 @@ public class ReportsPanel : UserControl
             y += 20;
         }
 
-        // Summary
         y += 10;
         g.DrawLine(new Pen(Color.Black, 1.5f), leftMargin, y, leftMargin + pageWidth, y);
         y += 12;
