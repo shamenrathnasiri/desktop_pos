@@ -1,18 +1,30 @@
 using desktop_pos.Data.Repositories;
 using desktop_pos.Helpers;
 using desktop_pos.Models;
+using System.Text.RegularExpressions;
 
 namespace desktop_pos.Forms;
 
+/// <summary>
+/// Customer management panel with full CRUD, search, and validation.
+/// </summary>
 public class CustomersPanel : UserControl
 {
-    private DataGridView _grid = null!;
-    private TextBox _searchBox = null!;
-    private string _currency = "LKR";
+    // ─── Form fields ───
+    private TextBox _txtName = null!;
+    private TextBox _txtEmail = null!;
+    private TextBox _txtAddress = null!;
+    private TextBox _txtPhone = null!;
+    private TextBox _txtSearch = null!;
+    private DataGridView _dgvCustomers = null!;
+    private Button _btnAdd = null!;
+    private Button _btnEdit = null!;
+    private Button _btnDelete = null!;
+    private Button _btnClear = null!;
+    private int _selectedCustomerId = 0;
 
     public CustomersPanel()
     {
-        _currency = Data.DatabaseHelper.GetSetting("Currency") ?? "LKR";
         this.BackColor = ThemeManager.Background;
         this.DoubleBuffered = true;
         InitializeUI();
@@ -20,69 +32,333 @@ public class CustomersPanel : UserControl
 
     private void InitializeUI()
     {
-        var topBar = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = Color.Transparent };
-
-        _searchBox = ThemeManager.CreateSearchBox("Search customers...", 300);
-        _searchBox.Location = new Point(0, 6);
-        _searchBox.TextChanged += (s, e) => RefreshData();
-        topBar.Controls.Add(_searchBox);
-
-        var addBtn = ThemeManager.CreateButton("+ Add Customer", ThemeManager.Primary, 150, 38);
-        addBtn.Location = new Point(320, 6);
-        addBtn.Click += (s, e) => ShowDialog(null);
-        topBar.Controls.Add(addBtn);
-        this.Controls.Add(topBar);
-
-        var gridPanel = new Panel { Dock = DockStyle.Fill, BackColor = ThemeManager.Surface, Padding = new Padding(1) };
-        _grid = new DataGridView { Dock = DockStyle.Fill };
-        ThemeManager.StyleDataGridView(_grid);
-        _grid.Columns.AddRange(new DataGridViewColumn[]
+        // ═══════════════════════════════════════════════════
+        // TOP SECTION: Form fields + Action buttons
+        // ═══════════════════════════════════════════════════
+        var topPanel = new Panel
         {
-            new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "ID", Width = 50 },
-            new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Name" },
-            new DataGridViewTextBoxColumn { Name = "Phone", HeaderText = "Phone", Width = 120 },
-            new DataGridViewTextBoxColumn { Name = "Email", HeaderText = "Email", Width = 180 },
-            new DataGridViewTextBoxColumn { Name = "Address", HeaderText = "Address" },
-            new DataGridViewTextBoxColumn { Name = "Total", HeaderText = "Purchases", Width = 120 },
-            new DataGridViewTextBoxColumn { Name = "Since", HeaderText = "Since", Width = 100 },
-        });
-        _grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) { var id = (int)_grid.Rows[e.RowIndex].Cells["Id"].Value; var c = CustomerRepository.GetById(id); if (c != null) ShowDialog(c); } };
-        _grid.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete && _grid.SelectedRows.Count > 0) { var id = (int)_grid.SelectedRows[0].Cells["Id"].Value; if (MessageBox.Show("Delete this customer?", "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) { CustomerRepository.Delete(id); RefreshData(); } } };
-        gridPanel.Controls.Add(_grid);
-        this.Controls.Add(gridPanel);
-        this.Controls.SetChildIndex(topBar, 1);
-        this.Controls.SetChildIndex(gridPanel, 0);
+            Dock = DockStyle.Top,
+            Height = 230,
+            BackColor = ThemeManager.Surface,
+            Padding = new Padding(25, 20, 25, 15),
+        };
+        topPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, topPanel.Width, topPanel.Height, 12, 12));
+        topPanel.SizeChanged += (s, e) =>
+            topPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, topPanel.Width, topPanel.Height, 12, 12));
+
+        // Section title
+        var sectionTitle = ThemeManager.CreateLabel("👥  Customer Information", ThemeManager.TitleFont, ThemeManager.Primary);
+        sectionTitle.Location = new Point(25, 15);
+        topPanel.Controls.Add(sectionTitle);
+
+        // ─── Row 1: Name + Email ───
+        var lblName = ThemeManager.CreateLabel("Name *");
+        lblName.Location = new Point(25, 55);
+        topPanel.Controls.Add(lblName);
+
+        _txtName = ThemeManager.CreateTextBox("Enter customer name", 280);
+        _txtName.Location = new Point(25, 75);
+        topPanel.Controls.Add(_txtName);
+
+        var lblEmail = ThemeManager.CreateLabel("Email");
+        lblEmail.Location = new Point(325, 55);
+        topPanel.Controls.Add(lblEmail);
+
+        _txtEmail = ThemeManager.CreateTextBox("Enter email address", 280);
+        _txtEmail.Location = new Point(325, 75);
+        topPanel.Controls.Add(_txtEmail);
+
+        // ─── Row 2: Phone + Address ───
+        var lblPhone = ThemeManager.CreateLabel("Phone *");
+        lblPhone.Location = new Point(25, 115);
+        topPanel.Controls.Add(lblPhone);
+
+        _txtPhone = ThemeManager.CreateTextBox("Enter phone number", 280);
+        _txtPhone.Location = new Point(25, 135);
+        topPanel.Controls.Add(_txtPhone);
+
+        var lblAddress = ThemeManager.CreateLabel("Address");
+        lblAddress.Location = new Point(325, 115);
+        topPanel.Controls.Add(lblAddress);
+
+        _txtAddress = ThemeManager.CreateTextBox("Enter address", 280);
+        _txtAddress.Location = new Point(325, 135);
+        topPanel.Controls.Add(_txtAddress);
+
+        // ─── Action Buttons ───
+        _btnAdd = ThemeManager.CreateButton("➕ Add", ThemeManager.Success, 120);
+        _btnAdd.Location = new Point(25, 180);
+        _btnAdd.Click += BtnAdd_Click;
+        topPanel.Controls.Add(_btnAdd);
+
+        _btnEdit = ThemeManager.CreateButton("✏️ Update", ThemeManager.Info, 120);
+        _btnEdit.Location = new Point(155, 180);
+        _btnEdit.Click += BtnEdit_Click;
+        _btnEdit.Enabled = false;
+        topPanel.Controls.Add(_btnEdit);
+
+        _btnDelete = ThemeManager.CreateButton("❌ Delete", ThemeManager.Danger, 120);
+        _btnDelete.Location = new Point(285, 180);
+        _btnDelete.Click += BtnDelete_Click;
+        _btnDelete.Enabled = false;
+        topPanel.Controls.Add(_btnDelete);
+
+        _btnClear = ThemeManager.CreateButton("🔄 Clear", ThemeManager.Card, 120);
+        _btnClear.Location = new Point(415, 180);
+        _btnClear.Click += (s, e) => ClearForm();
+        topPanel.Controls.Add(_btnClear);
+
+        this.Controls.Add(topPanel);
+
+        // ═══════════════════════════════════════════════════
+        // SPACER
+        // ═══════════════════════════════════════════════════
+        var spacer = new Panel { Dock = DockStyle.Top, Height = 15, BackColor = Color.Transparent };
+        this.Controls.Add(spacer);
+
+        // ═══════════════════════════════════════════════════
+        // BOTTOM SECTION: Search + DataGrid
+        // ═══════════════════════════════════════════════════
+        var bottomPanel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = ThemeManager.Surface,
+            Padding = new Padding(25, 15, 25, 15),
+        };
+        bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
+        bottomPanel.SizeChanged += (s, e) =>
+            bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
+
+        // Search bar
+        var searchPanel = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 45,
+            BackColor = Color.Transparent,
+        };
+
+        _txtSearch = ThemeManager.CreateTextBox("🔍  Search by name or phone...", 350);
+        _txtSearch.Location = new Point(0, 5);
+        _txtSearch.TextChanged += (s, e) => RefreshData();
+        searchPanel.Controls.Add(_txtSearch);
+
+        var searchCountLabel = ThemeManager.CreateLabel("", ThemeManager.SmallFont, ThemeManager.TextMuted);
+        searchCountLabel.Name = "searchCount";
+        searchCountLabel.Location = new Point(360, 14);
+        searchPanel.Controls.Add(searchCountLabel);
+
+        bottomPanel.Controls.Add(searchPanel);
+
+        // DataGridView
+        _dgvCustomers = new DataGridView { Dock = DockStyle.Fill };
+        ThemeManager.StyleDataGridView(_dgvCustomers);
+
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "ID", Width = 60 });
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Name" });
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Email", HeaderText = "Email" });
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Phone", HeaderText = "Phone", Width = 130 });
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "Address", HeaderText = "Address" });
+        _dgvCustomers.Columns.Add(new DataGridViewTextBoxColumn { Name = "CreatedDate", HeaderText = "Added On", Width = 120 });
+
+        _dgvCustomers.CellClick += DgvCustomers_CellClick;
+        bottomPanel.Controls.Add(_dgvCustomers);
+
+        // Fix Z-order
+        bottomPanel.Controls.SetChildIndex(searchPanel, 1);
+        bottomPanel.Controls.SetChildIndex(_dgvCustomers, 0);
+
+        this.Controls.Add(bottomPanel);
+
+        // Fix top-level Z-order
+        this.Controls.SetChildIndex(topPanel, 2);
+        this.Controls.SetChildIndex(spacer, 1);
+        this.Controls.SetChildIndex(bottomPanel, 0);
     }
 
+    /// <summary>
+    /// Validates form fields. Returns true if valid.
+    /// </summary>
+    private bool ValidateForm()
+    {
+        if (string.IsNullOrWhiteSpace(_txtName.Text))
+        {
+            MessageBox.Show("Customer name is required.", "Validation Error",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _txtName.Focus();
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(_txtPhone.Text))
+        {
+            MessageBox.Show("Phone number is required.", "Validation Error",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _txtPhone.Focus();
+            return false;
+        }
+
+        // Validate email format if provided
+        if (!string.IsNullOrWhiteSpace(_txtEmail.Text))
+        {
+            var emailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+            if (!Regex.IsMatch(_txtEmail.Text, emailPattern))
+            {
+                MessageBox.Show("Please enter a valid email address.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _txtEmail.Focus();
+                return false;
+            }
+        }
+
+        // Validate phone - allow digits, spaces, dashes, plus
+        var phonePattern = @"^[\d\s\-\+\(\)]{7,20}$";
+        if (!Regex.IsMatch(_txtPhone.Text.Trim(), phonePattern))
+        {
+            MessageBox.Show("Please enter a valid phone number (7-20 digits).", "Validation Error",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _txtPhone.Focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    private void BtnAdd_Click(object? sender, EventArgs e)
+    {
+        if (!ValidateForm()) return;
+
+        try
+        {
+            CustomerRepository.Add(new Customer
+            {
+                Name = _txtName.Text.Trim(),
+                Email = _txtEmail.Text.Trim(),
+                Phone = _txtPhone.Text.Trim(),
+                Address = _txtAddress.Text.Trim(),
+            });
+            MessageBox.Show("Customer added successfully! ✅", "Success",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ClearForm();
+            RefreshData();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Error adding customer: {ex.Message}", "Error",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void BtnEdit_Click(object? sender, EventArgs e)
+    {
+        if (_selectedCustomerId == 0)
+        {
+            MessageBox.Show("Please select a customer to edit.", "Info",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        if (!ValidateForm()) return;
+
+        try
+        {
+            CustomerRepository.Update(new Customer
+            {
+                Id = _selectedCustomerId,
+                Name = _txtName.Text.Trim(),
+                Email = _txtEmail.Text.Trim(),
+                Phone = _txtPhone.Text.Trim(),
+                Address = _txtAddress.Text.Trim(),
+            });
+            MessageBox.Show("Customer updated successfully! ✅", "Success",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ClearForm();
+            RefreshData();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Error updating customer: {ex.Message}", "Error",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void BtnDelete_Click(object? sender, EventArgs e)
+    {
+        if (_selectedCustomerId == 0) return;
+
+        var result = MessageBox.Show(
+            $"Are you sure you want to delete customer \"{_txtName.Text}\"?\nThis action cannot be undone.",
+            "Confirm Delete",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+        if (result == DialogResult.Yes)
+        {
+            try
+            {
+                CustomerRepository.Delete(_selectedCustomerId);
+                MessageBox.Show("Customer deleted successfully! 🗑️", "Deleted",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ClearForm();
+                RefreshData();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error deleting customer: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+
+    private void DgvCustomers_CellClick(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0) return;
+
+        var row = _dgvCustomers.Rows[e.RowIndex];
+        _selectedCustomerId = Convert.ToInt32(row.Cells["Id"].Value);
+        _txtName.Text = row.Cells["Name"].Value?.ToString() ?? "";
+        _txtEmail.Text = row.Cells["Email"].Value?.ToString() ?? "";
+        _txtPhone.Text = row.Cells["Phone"].Value?.ToString() ?? "";
+        _txtAddress.Text = row.Cells["Address"].Value?.ToString() ?? "";
+
+        _btnEdit.Enabled = true;
+        _btnDelete.Enabled = true;
+    }
+
+    private void ClearForm()
+    {
+        _txtName.Clear();
+        _txtEmail.Clear();
+        _txtPhone.Clear();
+        _txtAddress.Clear();
+        _selectedCustomerId = 0;
+        _btnEdit.Enabled = false;
+        _btnDelete.Enabled = false;
+        _dgvCustomers.ClearSelection();
+    }
+
+    /// <summary>
+    /// Load/reload customers into the DataGrid. Supports search filtering.
+    /// </summary>
     public void RefreshData()
     {
-        _grid.Rows.Clear();
-        foreach (var c in CustomerRepository.GetAll(_searchBox?.Text.Trim() ?? ""))
-            _grid.Rows.Add(c.Id, c.Name, c.Phone, c.Email, c.Address, $"{_currency} {c.TotalPurchases:N2}", c.CreatedAt.ToString("MMM dd, yyyy"));
-    }
+        try
+        {
+            var searchText = _txtSearch?.Text?.Trim() ?? "";
+            var customers = string.IsNullOrEmpty(searchText)
+                ? CustomerRepository.GetAll()
+                : CustomerRepository.Search(searchText);
 
-    private void ShowDialog(Customer? existing)
-    {
-        var isEdit = existing != null;
-        var dlg = new Form { Text = isEdit ? "Edit Customer" : "Add Customer", Size = new Size(420, 380), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, BackColor = ThemeManager.Surface, ForeColor = ThemeManager.TextPrimary };
-        int y = 20;
-        var nameBox = AddField(dlg, "Name *", existing?.Name ?? "", ref y);
-        var phoneBox = AddField(dlg, "Phone", existing?.Phone ?? "", ref y);
-        var emailBox = AddField(dlg, "Email", existing?.Email ?? "", ref y);
-        var addrBox = AddField(dlg, "Address", existing?.Address ?? "", ref y);
-        var saveBtn = ThemeManager.CreateButton(isEdit ? "Update" : "Add Customer", ThemeManager.Primary, 340, 42);
-        saveBtn.Location = new Point(30, y + 5);
-        saveBtn.Click += (s, e) => { if (string.IsNullOrWhiteSpace(nameBox.Text)) { MessageBox.Show("Name is required!"); return; } var c = new Customer { Id = existing?.Id ?? 0, Name = nameBox.Text.Trim(), Phone = phoneBox.Text.Trim(), Email = emailBox.Text.Trim(), Address = addrBox.Text.Trim() }; if (isEdit) CustomerRepository.Update(c); else CustomerRepository.Create(c); dlg.DialogResult = DialogResult.OK; dlg.Close(); };
-        dlg.Controls.Add(saveBtn);
-        if (dlg.ShowDialog() == DialogResult.OK) RefreshData();
-    }
+            _dgvCustomers.Rows.Clear();
+            foreach (var c in customers)
+            {
+                _dgvCustomers.Rows.Add(c.Id, c.Name, c.Email, c.Phone, c.Address, c.CreatedDate.ToString("MMM dd, yyyy"));
+            }
 
-    private TextBox AddField(Form dlg, string label, string value, ref int y)
-    {
-        var lbl = ThemeManager.CreateLabel(label, ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
-        lbl.Location = new Point(30, y); dlg.Controls.Add(lbl);
-        var box = ThemeManager.CreateTextBox("", 340);
-        box.Location = new Point(30, y + 22); box.Text = value; dlg.Controls.Add(box);
-        y += 60; return box;
+            // Update search count
+            var countLabel = this.Controls.Find("searchCount", true).FirstOrDefault() as Label;
+            if (countLabel != null)
+                countLabel.Text = $"{customers.Count} customer(s) found";
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Customer refresh error: {ex.Message}");
+        }
     }
 }

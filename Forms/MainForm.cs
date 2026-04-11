@@ -1,43 +1,44 @@
 using desktop_pos.Helpers;
-using desktop_pos.Models;
 
 namespace desktop_pos.Forms;
 
+/// <summary>
+/// Main application form with sidebar navigation and B Graphics branding.
+/// Orange/gold theme with dark grey background for a modern, professional look.
+/// </summary>
 public class MainForm : Form
 {
     private Panel _sidebar = null!;
     private Panel _contentPanel = null!;
     private Panel _headerPanel = null!;
     private Label _headerTitle = null!;
-    private Label _userLabel = null!;
+    private Label _dateTimeLabel = null!;
+    private StatusStrip _statusBar = null!;
+    private ToolStripStatusLabel _statusDateTime = null!;
+    private ToolStripStatusLabel _statusUser = null!;
     private int _activeNavIndex = 0;
     private readonly List<NavItem> _navItems = new();
     private readonly List<Panel> _navPanels = new();
 
-    public User CurrentUser { get; set; } = null!;
-
     // Panels (lazy loaded)
     private DashboardPanel? _dashboardPanel;
-    private POSPanel? _posPanel;
-    private ProductsPanel? _productsPanel;
-    private CategoriesPanel? _categoriesPanel;
     private CustomersPanel? _customersPanel;
-    private SalesHistoryPanel? _salesHistoryPanel;
-    private SettingsPanel? _settingsPanel;
+    private ServicesPanel? _servicesPanel;
+    private BillPanel? _billPanel;
+    private ReportsPanel? _reportsPanel;
 
     private record NavItem(string Icon, string Label, string Key);
 
-    public MainForm(User user)
+    public MainForm()
     {
-        CurrentUser = user;
         InitializeUI();
-        NavigateTo(0); // Start on Dashboard
+        NavigateTo(0);
     }
 
     private void InitializeUI()
     {
         // ─── Form Settings ───
-        this.Text = "POS System";
+        this.Text = "B Graphics — Service POS System";
         this.WindowState = FormWindowState.Maximized;
         this.MinimumSize = new Size(1200, 700);
         this.BackColor = ThemeManager.Background;
@@ -45,7 +46,49 @@ public class MainForm : Form
         this.Font = ThemeManager.BodyFont;
         this.DoubleBuffered = true;
 
-        // ─── Sidebar ───
+        // Set window icon from logo
+        try
+        {
+            var logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "logo.png");
+            if (File.Exists(logoPath))
+            {
+                using var bmp = new Bitmap(logoPath);
+                this.Icon = Icon.FromHandle(bmp.GetHicon());
+            }
+        }
+        catch { }
+
+        // ─── Status Bar ───
+        _statusBar = new StatusStrip
+        {
+            BackColor = ThemeManager.SidebarBg,
+            ForeColor = ThemeManager.TextSecondary,
+            SizingGrip = false,
+        };
+
+        _statusDateTime = new ToolStripStatusLabel
+        {
+            Text = DateTime.Now.ToString("dddd, dd MMM yyyy  hh:mm:ss tt"),
+            Spring = true,
+            TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = ThemeManager.TextSecondary,
+            Font = ThemeManager.SmallFont,
+        };
+
+        _statusUser = new ToolStripStatusLabel
+        {
+            Text = "👤 Admin  |  B Graphics POS v1.0",
+            TextAlign = ContentAlignment.MiddleRight,
+            ForeColor = ThemeManager.Primary,
+            Font = ThemeManager.SmallBoldFont,
+        };
+
+        _statusBar.Items.AddRange(new ToolStripItem[] { _statusDateTime, _statusUser });
+        this.Controls.Add(_statusBar);
+
+        // ═══════════════════════════════════════════════════
+        //  SIDEBAR
+        // ═══════════════════════════════════════════════════
         _sidebar = new Panel
         {
             Width = ThemeManager.SidebarWidth,
@@ -53,54 +96,84 @@ public class MainForm : Form
             BackColor = ThemeManager.SidebarBg,
         };
 
-        // Sidebar header
+        // ─── Sidebar header with logo ───
         var sidebarHeader = new Panel
         {
-            Height = 80,
+            Height = 90,
             Dock = DockStyle.Top,
             BackColor = Color.Transparent,
-            Padding = new Padding(20, 0, 20, 0),
+            Padding = new Padding(15, 0, 15, 0),
         };
 
-        var logoLabel = new Label
+        // Logo image
+        var logoPicture = new PictureBox
         {
-            Text = "⚡ POS",
-            Font = new Font("Segoe UI", 20, FontStyle.Bold),
+            Size = new Size(45, 45),
+            Location = new Point(18, 22),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            BackColor = Color.Transparent,
+        };
+        var logoImg = ThemeManager.LoadLogo(45, 45);
+        if (logoImg != null) logoPicture.Image = logoImg;
+        sidebarHeader.Controls.Add(logoPicture);
+
+        // Brand text
+        var brandLabel = new Label
+        {
+            Text = "B Graphics",
+            Font = new Font("Segoe UI", 16, FontStyle.Bold),
             ForeColor = ThemeManager.Primary,
-            Dock = DockStyle.Fill,
+            Location = new Point(68, 22),
+            Size = new Size(160, 28),
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
-        sidebarHeader.Controls.Add(logoLabel);
+        sidebarHeader.Controls.Add(brandLabel);
+
+        var brandSub = new Label
+        {
+            Text = "SERVICE POS",
+            Font = new Font("Segoe UI", 8, FontStyle.Bold),
+            ForeColor = ThemeManager.Accent,
+            Location = new Point(70, 50),
+            Size = new Size(120, 16),
+            TextAlign = ContentAlignment.MiddleLeft,
+            BackColor = Color.Transparent,
+        };
+        sidebarHeader.Controls.Add(brandSub);
+
         _sidebar.Controls.Add(sidebarHeader);
 
-        // Separator
-        var sep = new Panel { Height = 1, Dock = DockStyle.Top, BackColor = ThemeManager.Border };
-        _sidebar.Controls.Add(sep);
+        // Orange accent line under logo
+        var accentLine = new Panel
+        {
+            Height = 2,
+            Dock = DockStyle.Top,
+            BackColor = ThemeManager.Primary,
+        };
+        _sidebar.Controls.Add(accentLine);
 
         // Navigation items
         _navItems.AddRange(new[]
         {
             new NavItem("📊", "Dashboard", "dashboard"),
-            new NavItem("🛒", "Point of Sale", "pos"),
-            new NavItem("📦", "Products", "products"),
-            new NavItem("🏷️", "Categories", "categories"),
             new NavItem("👥", "Customers", "customers"),
-            new NavItem("📋", "Sales History", "sales"),
-            new NavItem("⚙️", "Settings", "settings"),
+            new NavItem("✂️", "Services", "services"),
+            new NavItem("🧾", "Create Bill", "bill"),
+            new NavItem("📈", "Reports", "reports"),
         });
 
         var navContainer = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = Color.Transparent,
-            Padding = new Padding(12, 15, 12, 0),
+            Padding = new Padding(12, 18, 12, 0),
             AutoScroll = true,
         };
 
         var navLabel = new Label
         {
-            Text = "  MENU",
+            Text = "  NAVIGATION",
             Font = new Font("Segoe UI", 8, FontStyle.Bold),
             ForeColor = ThemeManager.TextMuted,
             Height = 30,
@@ -110,7 +183,7 @@ public class MainForm : Form
         };
         navContainer.Controls.Add(navLabel);
 
-        // Build nav items from bottom to top (because of DockStyle.Top stacking order)
+        // Build nav items from bottom to top (DockStyle.Top stacking order)
         for (int i = _navItems.Count - 1; i >= 0; i--)
         {
             var idx = i;
@@ -122,48 +195,25 @@ public class MainForm : Form
 
         _sidebar.Controls.Add(navContainer);
 
-        // Sidebar footer - user info + logout
+        // Sidebar footer
         var sidebarFooter = new Panel
         {
-            Height = 70,
+            Height = 55,
             Dock = DockStyle.Bottom,
-            BackColor = Color.FromArgb(20, 255, 255, 255),
+            BackColor = Color.FromArgb(15, 255, 165, 0),
             Padding = new Padding(16, 0, 10, 0),
         };
 
-        var userNameLabel = new Label
+        var footerLabel = new Label
         {
-            Text = $"👤 {CurrentUser.FullName}",
+            Text = "💼 B Graphics POS",
             Font = ThemeManager.SmallBoldFont,
-            ForeColor = ThemeManager.TextPrimary,
+            ForeColor = ThemeManager.PrimaryLight,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
-        sidebarFooter.Controls.Add(userNameLabel);
-
-        var logoutBtn = new Label
-        {
-            Text = "🚪",
-            Font = new Font("Segoe UI Emoji", 14),
-            Size = new Size(40, 40),
-            Dock = DockStyle.Right,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Cursor = Cursors.Hand,
-            ForeColor = ThemeManager.TextMuted,
-            BackColor = Color.Transparent,
-        };
-        logoutBtn.Click += (s, e) => {
-            if (MessageBox.Show("Are you sure you want to logout?", "Logout", 
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-            {
-                this.DialogResult = DialogResult.Retry;
-                this.Close();
-            }
-        };
-        logoutBtn.MouseEnter += (s, e) => logoutBtn.ForeColor = ThemeManager.Danger;
-        logoutBtn.MouseLeave += (s, e) => logoutBtn.ForeColor = ThemeManager.TextMuted;
-        sidebarFooter.Controls.Add(logoutBtn);
+        sidebarFooter.Controls.Add(footerLabel);
 
         var footerSep = new Panel { Height = 1, Dock = DockStyle.Top, BackColor = ThemeManager.Border };
         sidebarFooter.Controls.Add(footerSep);
@@ -171,7 +221,9 @@ public class MainForm : Form
 
         this.Controls.Add(_sidebar);
 
-        // ─── Right side (header + content) ───
+        // ═══════════════════════════════════════════════════
+        //  RIGHT SIDE (header + content)
+        // ═══════════════════════════════════════════════════
         var rightPanel = new Panel
         {
             Dock = DockStyle.Fill,
@@ -183,7 +235,7 @@ public class MainForm : Form
         {
             Height = 60,
             Dock = DockStyle.Top,
-            BackColor = ThemeManager.Surface,
+            BackColor = ThemeManager.HeaderBg,
             Padding = new Padding(30, 0, 30, 0),
         };
 
@@ -199,9 +251,9 @@ public class MainForm : Form
         };
         _headerPanel.Controls.Add(_headerTitle);
 
-        _userLabel = new Label
+        _dateTimeLabel = new Label
         {
-            Text = DateTime.Now.ToString("dddd, dd MMM yyyy"),
+            Text = DateTime.Now.ToString("dddd, dd MMM yyyy  hh:mm tt"),
             Font = ThemeManager.BodyFont,
             ForeColor = ThemeManager.TextSecondary,
             Dock = DockStyle.Right,
@@ -209,10 +261,11 @@ public class MainForm : Form
             TextAlign = ContentAlignment.MiddleRight,
             BackColor = Color.Transparent,
         };
-        _headerPanel.Controls.Add(_userLabel);
+        _headerPanel.Controls.Add(_dateTimeLabel);
 
-        var headerSep = new Panel { Height = 1, Dock = DockStyle.Bottom, BackColor = ThemeManager.Border };
-        _headerPanel.Controls.Add(headerSep);
+        // Orange bottom accent on header
+        var headerAccent = new Panel { Height = 2, Dock = DockStyle.Bottom, BackColor = ThemeManager.Primary };
+        _headerPanel.Controls.Add(headerAccent);
 
         rightPanel.Controls.Add(_headerPanel);
 
@@ -225,38 +278,42 @@ public class MainForm : Form
         };
         rightPanel.Controls.Add(_contentPanel);
 
-        // ─── NOTE: Order matters - content first (Fill), then header (Top) ───
+        // Fix Z-order: content first (Fill), then header (Top)
         rightPanel.Controls.SetChildIndex(_headerPanel, 1);
         rightPanel.Controls.SetChildIndex(_contentPanel, 0);
 
         this.Controls.Add(rightPanel);
 
-        // Timer to update date/time
+        // ─── Timer for date/time updates ───
         var timer = new System.Windows.Forms.Timer();
-        timer.Interval = 60000;
-        timer.Tick += (s, e) => _userLabel.Text = DateTime.Now.ToString("dddd, dd MMM yyyy  hh:mm tt");
+        timer.Interval = 1000;
+        timer.Tick += (s, e) =>
+        {
+            var now = DateTime.Now;
+            _dateTimeLabel.Text = now.ToString("dddd, dd MMM yyyy  hh:mm tt");
+            _statusDateTime.Text = now.ToString("dddd, dd MMM yyyy  hh:mm:ss tt");
+        };
         timer.Start();
-        _userLabel.Text = DateTime.Now.ToString("dddd, dd MMM yyyy  hh:mm tt");
     }
 
     private Panel CreateNavButton(string icon, string label, int index)
     {
         var panel = new Panel
         {
-            Height = 44,
+            Height = 46,
             Dock = DockStyle.Top,
             BackColor = Color.Transparent,
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 2, 0, 2),
             Tag = index,
         };
-        panel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, ThemeManager.SidebarWidth - 24, 44, 10, 10));
+        panel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, ThemeManager.SidebarWidth - 24, 46, 10, 10));
 
         var iconLbl = new Label
         {
             Text = icon,
-            Font = new Font("Segoe UI Emoji", 11),
-            Size = new Size(36, 44),
+            Font = new Font("Segoe UI Emoji", 12),
+            Size = new Size(38, 46),
             Location = new Point(12, 0),
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = Color.Transparent,
@@ -267,21 +324,21 @@ public class MainForm : Form
             Text = label,
             Font = ThemeManager.SidebarFont,
             ForeColor = ThemeManager.TextSecondary,
-            Location = new Point(50, 0),
-            Size = new Size(150, 44),
+            Location = new Point(52, 0),
+            Size = new Size(160, 46),
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
 
-        // Active indicator bar
+        // Active indicator bar (orange when active)
         var indicator = new Panel
         {
             Width = 3,
-            Height = 28,
+            Height = 30,
             Location = new Point(0, 8),
             BackColor = Color.Transparent,
         };
-        indicator.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 3, 28, 2, 2));
+        indicator.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 3, 30, 2, 2));
 
         panel.Controls.AddRange(new Control[] { indicator, iconLbl, textLbl });
 
@@ -297,7 +354,7 @@ public class MainForm : Form
         void OnEnter(object? s, EventArgs e)
         {
             if ((int)panel.Tag! != _activeNavIndex)
-                panel.BackColor = Color.FromArgb(20, 255, 255, 255);
+                panel.BackColor = Color.FromArgb(20, 245, 124, 0); // subtle orange glow
         }
         void OnLeave(object? s, EventArgs e)
         {
@@ -323,16 +380,22 @@ public class MainForm : Form
         {
             var navPanel = _navPanels[i];
             var isActive = i == index;
-            navPanel.BackColor = isActive ? Color.FromArgb(30, ThemeManager.Primary.R, ThemeManager.Primary.G, ThemeManager.Primary.B) : Color.Transparent;
 
+            // Active: orange tinted background
+            navPanel.BackColor = isActive
+                ? Color.FromArgb(35, ThemeManager.Primary.R, ThemeManager.Primary.G, ThemeManager.Primary.B)
+                : Color.Transparent;
+
+            // Orange indicator bar
             var indicator = navPanel.Controls[0] as Panel;
             if (indicator != null)
                 indicator.BackColor = isActive ? ThemeManager.Primary : Color.Transparent;
 
+            // Text color: white when active, grey otherwise
             var textLabel = navPanel.Controls[2] as Label;
             if (textLabel != null)
             {
-                textLabel.ForeColor = isActive ? ThemeManager.TextPrimary : ThemeManager.TextSecondary;
+                textLabel.ForeColor = isActive ? ThemeManager.Accent : ThemeManager.TextSecondary;
                 textLabel.Font = isActive ? ThemeManager.SidebarActiveFont : ThemeManager.SidebarFont;
             }
         }
@@ -347,12 +410,10 @@ public class MainForm : Form
         Control panel = index switch
         {
             0 => _dashboardPanel ??= new DashboardPanel(),
-            1 => _posPanel ??= new POSPanel(CurrentUser),
-            2 => _productsPanel ??= new ProductsPanel(),
-            3 => _categoriesPanel ??= new CategoriesPanel(),
-            4 => _customersPanel ??= new CustomersPanel(),
-            5 => _salesHistoryPanel ??= new SalesHistoryPanel(),
-            6 => _settingsPanel ??= new SettingsPanel(CurrentUser),
+            1 => _customersPanel ??= new CustomersPanel(),
+            2 => _servicesPanel ??= new ServicesPanel(),
+            3 => GetOrCreateBillPanel(),
+            4 => _reportsPanel ??= new ReportsPanel(),
             _ => new Panel(),
         };
 
@@ -362,9 +423,25 @@ public class MainForm : Form
 
         // Refresh data when navigating
         if (panel is DashboardPanel dp) dp.RefreshData();
-        if (panel is ProductsPanel pp) pp.RefreshData();
-        if (panel is CategoriesPanel cp) cp.RefreshData();
-        if (panel is CustomersPanel csp) csp.RefreshData();
-        if (panel is SalesHistoryPanel shp) shp.RefreshData();
+        if (panel is CustomersPanel cp) cp.RefreshData();
+        if (panel is ServicesPanel sp) sp.RefreshData();
+        if (panel is BillPanel bp) bp.RefreshData();
+        if (panel is ReportsPanel rp) rp.RefreshData();
+    }
+
+    /// <summary>
+    /// Creates the bill panel and wires up the BillSaved event to refresh the dashboard.
+    /// </summary>
+    private BillPanel GetOrCreateBillPanel()
+    {
+        if (_billPanel == null)
+        {
+            _billPanel = new BillPanel();
+            _billPanel.BillSaved += () =>
+            {
+                _dashboardPanel?.RefreshData();
+            };
+        }
+        return _billPanel;
     }
 }
