@@ -8,6 +8,7 @@ namespace desktop_pos.Forms;
 
 /// <summary>
 /// Reports panel with date range filtering, summary stats, CSV export, and print.
+/// Fully responsive — uses TableLayoutPanel and FlowLayoutPanel for all controls.
 /// </summary>
 public class ReportsPanel : UserControl
 {
@@ -35,11 +36,12 @@ public class ReportsPanel : UserControl
     {
         // ═══════════════════════════════════════════════════
         // TOP SECTION: Date pickers + buttons + summary cards
+        // All responsive using Dock + FlowLayoutPanel
         // ═══════════════════════════════════════════════════
         var topPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 150,
+            Height = 160,
             BackColor = ThemeManager.Surface,
             Padding = new Padding(25, 15, 25, 15),
         };
@@ -49,79 +51,116 @@ public class ReportsPanel : UserControl
 
         // Section title
         var sectionTitle = ThemeManager.CreateLabel("📊  Sales Report", ThemeManager.TitleFont, ThemeManager.Primary);
-        sectionTitle.Location = new Point(25, 12);
+        sectionTitle.Dock = DockStyle.Top;
+        sectionTitle.Height = 30;
         topPanel.Controls.Add(sectionTitle);
 
-        // ─── Date pickers row ───
+        // ─── Controls row — FlowLayoutPanel for responsive wrapping ───
+        var controlsFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 70,
+            BackColor = Color.Transparent,
+            WrapContents = true,
+            Padding = new Padding(0, 5, 0, 0),
+        };
+
+        // From date
+        var fromPanel = new Panel { Size = new Size(210, 55), Margin = new Padding(0, 0, 10, 0) };
         var lblFrom = ThemeManager.CreateLabel("From Date:");
-        lblFrom.Location = new Point(25, 50);
-        topPanel.Controls.Add(lblFrom);
-
-        _dtpFrom = ThemeManager.CreateDatePicker(180);
-        _dtpFrom.Location = new Point(25, 70);
+        lblFrom.Location = new Point(0, 0);
+        fromPanel.Controls.Add(lblFrom);
+        _dtpFrom = ThemeManager.CreateDatePicker(200);
+        _dtpFrom.Location = new Point(0, 22);
         _dtpFrom.Value = DateTime.Today.AddMonths(-1);
-        topPanel.Controls.Add(_dtpFrom);
+        fromPanel.Controls.Add(_dtpFrom);
+        controlsFlow.Controls.Add(fromPanel);
 
+        // To date
+        var toPanel = new Panel { Size = new Size(210, 55), Margin = new Padding(0, 0, 10, 0) };
         var lblTo = ThemeManager.CreateLabel("To Date:");
-        lblTo.Location = new Point(225, 50);
-        topPanel.Controls.Add(lblTo);
-
-        _dtpTo = ThemeManager.CreateDatePicker(180);
-        _dtpTo.Location = new Point(225, 70);
+        lblTo.Location = new Point(0, 0);
+        toPanel.Controls.Add(lblTo);
+        _dtpTo = ThemeManager.CreateDatePicker(200);
+        _dtpTo.Location = new Point(0, 22);
         _dtpTo.Value = DateTime.Today;
-        topPanel.Controls.Add(_dtpTo);
+        toPanel.Controls.Add(_dtpTo);
+        controlsFlow.Controls.Add(toPanel);
 
-        _btnGenerate = ThemeManager.CreateButton("🔍 Generate", ThemeManager.Primary, 140);
-        _btnGenerate.Location = new Point(430, 68);
+        // Buttons
+        _btnGenerate = ThemeManager.CreateButton("🔍 Generate", ThemeManager.Primary, 130);
+        _btnGenerate.Margin = new Padding(0, 20, 8, 0);
         _btnGenerate.Click += BtnGenerate_Click;
-        topPanel.Controls.Add(_btnGenerate);
+        controlsFlow.Controls.Add(_btnGenerate);
 
-        _btnExportCsv = ThemeManager.CreateButton("📥 Export CSV", ThemeManager.Success, 140);
-        _btnExportCsv.Location = new Point(580, 68);
+        _btnExportCsv = ThemeManager.CreateButton("📥 Export CSV", ThemeManager.Success, 130);
+        _btnExportCsv.Margin = new Padding(0, 20, 8, 0);
         _btnExportCsv.Click += BtnExportCsv_Click;
-        topPanel.Controls.Add(_btnExportCsv);
+        controlsFlow.Controls.Add(_btnExportCsv);
 
-        _btnPrint = ThemeManager.CreateButton("🖨️ Print Report", ThemeManager.Info, 140);
-        _btnPrint.Location = new Point(730, 68);
+        _btnPrint = ThemeManager.CreateButton("🖨️ Print Report", ThemeManager.Info, 130);
+        _btnPrint.Margin = new Padding(0, 20, 8, 0);
         _btnPrint.Click += BtnPrint_Click;
-        topPanel.Controls.Add(_btnPrint);
+        controlsFlow.Controls.Add(_btnPrint);
 
-        // ─── Summary cards ───
+        topPanel.Controls.Add(controlsFlow);
+
+        // ─── Summary cards row — FlowLayoutPanel ───
+        var summaryFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 45,
+            BackColor = Color.Transparent,
+            WrapContents = true,
+            Padding = new Padding(0, 3, 0, 0),
+        };
+
         var summaryCard1 = new Panel
         {
-            Size = new Size(180, 40),
-            Location = new Point(25, 105),
+            Size = new Size(195, 38),
             BackColor = ThemeManager.Card,
+            Margin = new Padding(0, 0, 12, 0),
         };
-        summaryCard1.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 180, 40, 8, 8));
+        summaryCard1.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 195, 38, 8, 8));
+        summaryCard1.SizeChanged += (s, e) =>
+            summaryCard1.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, summaryCard1.Width, summaryCard1.Height, 8, 8));
 
         var billsIcon = ThemeManager.CreateLabel("🧾 Total Bills:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
-        billsIcon.Location = new Point(10, 10);
+        billsIcon.Location = new Point(10, 9);
         summaryCard1.Controls.Add(billsIcon);
 
         _lblTotalBills = ThemeManager.CreateLabel("0", ThemeManager.BodyBoldFont, ThemeManager.Warning);
-        _lblTotalBills.Location = new Point(130, 9);
+        _lblTotalBills.Location = new Point(130, 8);
         summaryCard1.Controls.Add(_lblTotalBills);
 
-        topPanel.Controls.Add(summaryCard1);
+        summaryFlow.Controls.Add(summaryCard1);
 
         var summaryCard2 = new Panel
         {
-            Size = new Size(220, 40),
-            Location = new Point(220, 105),
+            Size = new Size(230, 38),
             BackColor = ThemeManager.Card,
+            Margin = new Padding(0, 0, 12, 0),
         };
-        summaryCard2.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 220, 40, 8, 8));
+        summaryCard2.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, 230, 38, 8, 8));
+        summaryCard2.SizeChanged += (s, e) =>
+            summaryCard2.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, summaryCard2.Width, summaryCard2.Height, 8, 8));
 
         var revIcon = ThemeManager.CreateLabel("💰 Total Revenue:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
-        revIcon.Location = new Point(10, 10);
+        revIcon.Location = new Point(10, 9);
         summaryCard2.Controls.Add(revIcon);
 
         _lblTotalRevenue = ThemeManager.CreateLabel("$0.00", ThemeManager.BodyBoldFont, ThemeManager.Accent);
-        _lblTotalRevenue.Location = new Point(145, 9);
+        _lblTotalRevenue.Location = new Point(148, 8);
         summaryCard2.Controls.Add(_lblTotalRevenue);
 
-        topPanel.Controls.Add(summaryCard2);
+        summaryFlow.Controls.Add(summaryCard2);
+
+        topPanel.Controls.Add(summaryFlow);
+
+        // Fix Z-order (Dock.Top stacking: last added appears at top)
+        topPanel.Controls.SetChildIndex(sectionTitle, 2);
+        topPanel.Controls.SetChildIndex(controlsFlow, 1);
+        topPanel.Controls.SetChildIndex(summaryFlow, 0);
 
         this.Controls.Add(topPanel);
 

@@ -9,6 +9,7 @@ namespace desktop_pos.Forms;
 /// <summary>
 /// Bill/Invoice creation panel. Supports customer selection, adding/removing services,
 /// auto-calculation, printing, and saving to database.
+/// Fully responsive — uses proportional SplitContainer instead of fixed widths.
 /// </summary>
 public class BillPanel : UserControl
 {
@@ -47,142 +48,27 @@ public class BillPanel : UserControl
     private void InitializeUI()
     {
         // ═══════════════════════════════════════════════════
-        // MAIN LAYOUT: Left (services) | Right (bill)
+        // MAIN LAYOUT: SplitContainer for proportional Left | Right
         // ═══════════════════════════════════════════════════
 
-        // ─── RIGHT PANEL: Current Bill ───
-        var rightPanel = new Panel
+        var splitter = new SplitContainer
         {
-            Dock = DockStyle.Right,
-            Width = 420,
-            BackColor = ThemeManager.Surface,
-            Padding = new Padding(20),
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Vertical,
+            BackColor = ThemeManager.Background,
+            SplitterWidth = 15,
+            BorderStyle = BorderStyle.None,
+            SplitterDistance = 500, // Will be recalculated
         };
-        rightPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, rightPanel.Width, rightPanel.Height, 12, 12));
-        rightPanel.SizeChanged += (s, e) =>
-            rightPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, rightPanel.Width, rightPanel.Height, 12, 12));
-
-        // Bill header info
-        var billHeaderPanel = new Panel
+        // Make splitter bar invisible
+        splitter.Paint += (s, e) =>
         {
-            Dock = DockStyle.Top,
-            Height = 60,
-            BackColor = Color.Transparent,
+            e.Graphics.Clear(ThemeManager.Background);
         };
 
-        _lblBillNumber = ThemeManager.CreateLabel("INV-0000", ThemeManager.SubHeaderFont, ThemeManager.Primary);
-        _lblBillNumber.Location = new Point(0, 5);
-        billHeaderPanel.Controls.Add(_lblBillNumber);
-
-        _lblBillDate = ThemeManager.CreateLabel(DateTime.Now.ToString("MMM dd, yyyy  hh:mm tt"), ThemeManager.SmallFont, ThemeManager.TextSecondary);
-        _lblBillDate.Location = new Point(0, 35);
-        billHeaderPanel.Controls.Add(_lblBillDate);
-
-        rightPanel.Controls.Add(billHeaderPanel);
-
-        // Customer selection
-        var custPanel = new Panel
-        {
-            Dock = DockStyle.Top,
-            Height = 65,
-            BackColor = Color.Transparent,
-        };
-
-        var lblCust = ThemeManager.CreateLabel("Customer:");
-        lblCust.Location = new Point(0, 5);
-        custPanel.Controls.Add(lblCust);
-
-        _cmbCustomer = ThemeManager.CreateComboBox(370);
-        _cmbCustomer.Location = new Point(0, 27);
-        custPanel.Controls.Add(_cmbCustomer);
-
-        rightPanel.Controls.Add(custPanel);
-
-        // Bill Items Grid
-        var billItemsLabel = ThemeManager.CreateLabel("🧾  Bill Items", ThemeManager.TitleFont, ThemeManager.Primary);
-        billItemsLabel.Dock = DockStyle.Top;
-        billItemsLabel.Height = 30;
-        rightPanel.Controls.Add(billItemsLabel);
-
-        _dgvBillItems = new DataGridView { Dock = DockStyle.Fill };
-        ThemeManager.StyleDataGridView(_dgvBillItems);
-
-        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ServiceName", HeaderText = "Service" });
-        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "Price", Width = 80 });
-        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Qty", HeaderText = "Qty", Width = 50 });
-        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "LineTotal", HeaderText = "Total", Width = 80 });
-
-        rightPanel.Controls.Add(_dgvBillItems);
-
-        // Remove from bill button
-        _btnRemoveFromBill = ThemeManager.CreateButton("❌ Remove Selected", ThemeManager.Danger, 370, 35);
-        _btnRemoveFromBill.Dock = DockStyle.Bottom;
-        _btnRemoveFromBill.Click += BtnRemoveFromBill_Click;
-        rightPanel.Controls.Add(_btnRemoveFromBill);
-
-        // Totals section
-        var totalsPanel = new Panel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 75,
-            BackColor = ThemeManager.Card,
-            Padding = new Padding(15, 10, 15, 10),
-        };
-        totalsPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, totalsPanel.Width, totalsPanel.Height, 8, 8));
-        totalsPanel.SizeChanged += (s, e) =>
-            totalsPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, totalsPanel.Width, totalsPanel.Height, 8, 8));
-
-        var lblSubtotalTitle = ThemeManager.CreateLabel("Subtotal:", ThemeManager.BodyFont, ThemeManager.TextSecondary);
-        lblSubtotalTitle.Location = new Point(15, 10);
-        totalsPanel.Controls.Add(lblSubtotalTitle);
-
-        _lblSubtotal = ThemeManager.CreateLabel("$0.00", ThemeManager.BodyBoldFont, ThemeManager.TextPrimary);
-        _lblSubtotal.Location = new Point(280, 10);
-        totalsPanel.Controls.Add(_lblSubtotal);
-
-        var lblTotalTitle = ThemeManager.CreateLabel("TOTAL:", ThemeManager.TitleFont, ThemeManager.Accent);
-        lblTotalTitle.Location = new Point(15, 38);
-        totalsPanel.Controls.Add(lblTotalTitle);
-
-        _lblTotal = ThemeManager.CreateLabel("$0.00", new Font("Segoe UI", 16, FontStyle.Bold), ThemeManager.Accent);
-        _lblTotal.Location = new Point(250, 32);
-        totalsPanel.Controls.Add(_lblTotal);
-
-        rightPanel.Controls.Add(totalsPanel);
-
-        // Bottom buttons
-        var bottomBtnPanel = new Panel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 50,
-            BackColor = Color.Transparent,
-            Padding = new Padding(0, 8, 0, 0),
-        };
-
-        _btnSaveBill = ThemeManager.CreateButton("💾 Save Bill", ThemeManager.Success, 118, 38);
-        _btnSaveBill.Location = new Point(0, 6);
-        _btnSaveBill.Click += BtnSaveBill_Click;
-        bottomBtnPanel.Controls.Add(_btnSaveBill);
-
-        _btnPrintBill = ThemeManager.CreateButton("🖨️ Print", ThemeManager.Info, 118, 38);
-        _btnPrintBill.Location = new Point(125, 6);
-        _btnPrintBill.Click += BtnPrintBill_Click;
-        bottomBtnPanel.Controls.Add(_btnPrintBill);
-
-        _btnNewBill = ThemeManager.CreateButton("📄 New Bill", ThemeManager.Primary, 118, 38);
-        _btnNewBill.Location = new Point(250, 6);
-        _btnNewBill.Click += (s, e) => StartNewBill();
-        bottomBtnPanel.Controls.Add(_btnNewBill);
-
-        rightPanel.Controls.Add(bottomBtnPanel);
-
-        this.Controls.Add(rightPanel);
-
-        // ─── SPACER between left and right ───
-        var middleSpacer = new Panel { Dock = DockStyle.Right, Width = 15, BackColor = Color.Transparent };
-        this.Controls.Add(middleSpacer);
-
-        // ─── LEFT PANEL: Available Services ───
+        // ═══════════════════════════════════════════════════
+        //  LEFT PANEL: Available Services
+        // ═══════════════════════════════════════════════════
         var leftPanel = new Panel
         {
             Dock = DockStyle.Fill,
@@ -219,7 +105,160 @@ public class BillPanel : UserControl
         _btnAddToBill.Click += BtnAddToBill_Click;
         leftPanel.Controls.Add(_btnAddToBill);
 
-        this.Controls.Add(leftPanel);
+        splitter.Panel1.Controls.Add(leftPanel);
+
+        // ═══════════════════════════════════════════════════
+        //  RIGHT PANEL: Current Bill
+        // ═══════════════════════════════════════════════════
+        var rightPanel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = ThemeManager.Surface,
+            Padding = new Padding(20),
+        };
+        rightPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, rightPanel.Width, rightPanel.Height, 12, 12));
+        rightPanel.SizeChanged += (s, e) =>
+            rightPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, rightPanel.Width, rightPanel.Height, 12, 12));
+
+        // Bill header info
+        var billHeaderPanel = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 60,
+            BackColor = Color.Transparent,
+        };
+
+        _lblBillNumber = ThemeManager.CreateLabel("INV-0000", ThemeManager.SubHeaderFont, ThemeManager.Primary);
+        _lblBillNumber.Location = new Point(0, 5);
+        billHeaderPanel.Controls.Add(_lblBillNumber);
+
+        _lblBillDate = ThemeManager.CreateLabel(DateTime.Now.ToString("MMM dd, yyyy  hh:mm tt"), ThemeManager.SmallFont, ThemeManager.TextSecondary);
+        _lblBillDate.Location = new Point(0, 35);
+        billHeaderPanel.Controls.Add(_lblBillDate);
+
+        rightPanel.Controls.Add(billHeaderPanel);
+
+        // Customer selection — responsive
+        var custPanel = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 65,
+            BackColor = Color.Transparent,
+        };
+
+        var lblCust = ThemeManager.CreateLabel("Customer:");
+        lblCust.Dock = DockStyle.Top;
+        lblCust.Height = 22;
+        custPanel.Controls.Add(lblCust);
+
+        _cmbCustomer = ThemeManager.CreateComboBox(370);
+        _cmbCustomer.Dock = DockStyle.Top;
+        _cmbCustomer.Height = ThemeManager.InputHeight;
+        custPanel.Controls.Add(_cmbCustomer);
+
+        // Fix Z-order: label on top, combo below
+        custPanel.Controls.SetChildIndex(lblCust, 1);
+        custPanel.Controls.SetChildIndex(_cmbCustomer, 0);
+
+        rightPanel.Controls.Add(custPanel);
+
+        // Bill Items Grid heading
+        var billItemsLabel = ThemeManager.CreateLabel("🧾  Bill Items", ThemeManager.TitleFont, ThemeManager.Primary);
+        billItemsLabel.Dock = DockStyle.Top;
+        billItemsLabel.Height = 30;
+        rightPanel.Controls.Add(billItemsLabel);
+
+        _dgvBillItems = new DataGridView { Dock = DockStyle.Fill };
+        ThemeManager.StyleDataGridView(_dgvBillItems);
+
+        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ServiceName", HeaderText = "Service" });
+        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "Price", Width = 80 });
+        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "Qty", HeaderText = "Qty", Width = 50 });
+        _dgvBillItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "LineTotal", HeaderText = "Total", Width = 80 });
+
+        rightPanel.Controls.Add(_dgvBillItems);
+
+        // Remove from bill button
+        _btnRemoveFromBill = ThemeManager.CreateButton("❌ Remove Selected", ThemeManager.Danger, 370, 35);
+        _btnRemoveFromBill.Dock = DockStyle.Bottom;
+        _btnRemoveFromBill.Click += BtnRemoveFromBill_Click;
+        rightPanel.Controls.Add(_btnRemoveFromBill);
+
+        // Totals section — responsive using dock and anchoring
+        var totalsPanel = new Panel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 75,
+            BackColor = ThemeManager.Card,
+            Padding = new Padding(15, 10, 15, 10),
+        };
+        totalsPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, totalsPanel.Width, totalsPanel.Height, 8, 8));
+        totalsPanel.SizeChanged += (s, e) =>
+            totalsPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, totalsPanel.Width, totalsPanel.Height, 8, 8));
+
+        // Subtotal row
+        var lblSubtotalTitle = ThemeManager.CreateLabel("Subtotal:", ThemeManager.BodyFont, ThemeManager.TextSecondary);
+        lblSubtotalTitle.Location = new Point(15, 10);
+        totalsPanel.Controls.Add(lblSubtotalTitle);
+
+        _lblSubtotal = ThemeManager.CreateLabel("$0.00", ThemeManager.BodyBoldFont, ThemeManager.TextPrimary);
+        _lblSubtotal.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _lblSubtotal.Location = new Point(totalsPanel.Width - 120, 10);
+        totalsPanel.Controls.Add(_lblSubtotal);
+
+        // Total row
+        var lblTotalTitle = ThemeManager.CreateLabel("TOTAL:", ThemeManager.TitleFont, ThemeManager.Accent);
+        lblTotalTitle.Location = new Point(15, 38);
+        totalsPanel.Controls.Add(lblTotalTitle);
+
+        _lblTotal = ThemeManager.CreateLabel("$0.00", new Font("Segoe UI", 16, FontStyle.Bold), ThemeManager.Accent);
+        _lblTotal.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _lblTotal.Location = new Point(totalsPanel.Width - 140, 32);
+        totalsPanel.Controls.Add(_lblTotal);
+
+        rightPanel.Controls.Add(totalsPanel);
+
+        // Bottom buttons — responsive FlowLayoutPanel
+        var bottomBtnPanel = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 50,
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 8, 0, 0),
+            WrapContents = true,
+        };
+
+        _btnSaveBill = ThemeManager.CreateButton("💾 Save Bill", ThemeManager.Success, 118, 38);
+        _btnSaveBill.Margin = new Padding(0, 0, 6, 0);
+        _btnSaveBill.Click += BtnSaveBill_Click;
+        bottomBtnPanel.Controls.Add(_btnSaveBill);
+
+        _btnPrintBill = ThemeManager.CreateButton("🖨️ Print", ThemeManager.Info, 118, 38);
+        _btnPrintBill.Margin = new Padding(0, 0, 6, 0);
+        _btnPrintBill.Click += BtnPrintBill_Click;
+        bottomBtnPanel.Controls.Add(_btnPrintBill);
+
+        _btnNewBill = ThemeManager.CreateButton("📄 New Bill", ThemeManager.Primary, 118, 38);
+        _btnNewBill.Margin = new Padding(0, 0, 6, 0);
+        _btnNewBill.Click += (s, e) => StartNewBill();
+        bottomBtnPanel.Controls.Add(_btnNewBill);
+
+        rightPanel.Controls.Add(bottomBtnPanel);
+
+        splitter.Panel2.Controls.Add(rightPanel);
+
+        // Set initial splitter ratio after it's sized
+        this.Controls.Add(splitter);
+        splitter.SplitterDistance = (int)(splitter.Width * 0.55);
+        splitter.Resize += (s, e) =>
+        {
+            // Keep 55/45 ratio on resize if user hasn't manually dragged it
+            if (splitter.Width > 0)
+            {
+                try { splitter.SplitterDistance = (int)(splitter.Width * 0.55); }
+                catch { }
+            }
+        };
 
         // Fix Z-order for right panel dock children
         rightPanel.Controls.SetChildIndex(billHeaderPanel, rightPanel.Controls.Count - 1);

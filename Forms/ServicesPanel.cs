@@ -6,10 +6,10 @@ namespace desktop_pos.Forms;
 
 /// <summary>
 /// Services management panel with full CRUD, search, and price formatting.
+/// Fully responsive — uses TableLayoutPanel for form fields and Dock-based search.
 /// </summary>
 public class ServicesPanel : UserControl
 {
-    // ─── Form fields ───
     private TextBox _txtName = null!;
     private NumericUpDown _nudPrice = null!;
     private TextBox _txtDescription = null!;
@@ -31,72 +31,104 @@ public class ServicesPanel : UserControl
     private void InitializeUI()
     {
         // ═══════════════════════════════════════════════════
-        // TOP SECTION: Form fields + Action buttons
+        // TOP SECTION: Form fields using TableLayout
         // ═══════════════════════════════════════════════════
         var topPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 230,
+            Height = 235,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(25, 20, 25, 15),
+            Padding = new Padding(25, 15, 25, 10),
         };
         topPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, topPanel.Width, topPanel.Height, 12, 12));
         topPanel.SizeChanged += (s, e) =>
             topPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, topPanel.Width, topPanel.Height, 12, 12));
 
-        // Section title
         var sectionTitle = ThemeManager.CreateLabel("✂️  Service Information", ThemeManager.TitleFont, ThemeManager.Primary);
-        sectionTitle.Location = new Point(25, 15);
+        sectionTitle.Dock = DockStyle.Top;
+        sectionTitle.Height = 30;
         topPanel.Controls.Add(sectionTitle);
 
-        // ─── Row 1: Name + Price ───
-        var lblName = ThemeManager.CreateLabel("Service Name *");
-        lblName.Location = new Point(25, 55);
-        topPanel.Controls.Add(lblName);
+        // ─── Form Table ───
+        var formTable = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 140,
+            ColumnCount = 4,
+            RowCount = 2,
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 5, 0, 0),
+        };
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
 
-        _txtName = ThemeManager.CreateTextBox("Enter service name", 300);
-        _txtName.Location = new Point(25, 75);
-        topPanel.Controls.Add(_txtName);
+        formTable.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        formTable.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
-        var lblPrice = ThemeManager.CreateLabel("Price ($) *");
-        lblPrice.Location = new Point(345, 55);
-        topPanel.Controls.Add(lblPrice);
+        // Row 0: Name + Price
+        var namePanel = CreateFieldPanel("Service Name *", out _txtName, "Enter service name");
+        formTable.Controls.Add(namePanel, 0, 0);
+        formTable.SetColumnSpan(namePanel, 2);
 
-        _nudPrice = ThemeManager.CreateNumericUpDown(0, 99999, 2, 180);
-        _nudPrice.Location = new Point(345, 75);
-        topPanel.Controls.Add(_nudPrice);
+        var pricePanel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 0, 15, 5),
+        };
+        var priceLbl = ThemeManager.CreateLabel("Price ($) *");
+        priceLbl.Dock = DockStyle.Top;
+        priceLbl.Height = 22;
+        _nudPrice = ThemeManager.CreateNumericUpDown(0, 99999, 2, 100);
+        _nudPrice.Dock = DockStyle.Top;
+        pricePanel.Controls.Add(_nudPrice);
+        pricePanel.Controls.Add(priceLbl);
+        formTable.Controls.Add(pricePanel, 2, 0);
+        formTable.SetColumnSpan(pricePanel, 2);
 
-        // ─── Row 2: Description ───
-        var lblDesc = ThemeManager.CreateLabel("Description");
-        lblDesc.Location = new Point(25, 115);
-        topPanel.Controls.Add(lblDesc);
+        // Row 1: Description (full width)
+        var descPanel = CreateFieldPanel("Description", out _txtDescription, "Enter service description");
+        formTable.Controls.Add(descPanel, 0, 1);
+        formTable.SetColumnSpan(descPanel, 4);
 
-        _txtDescription = ThemeManager.CreateTextBox("Enter service description", 500);
-        _txtDescription.Location = new Point(25, 135);
-        topPanel.Controls.Add(_txtDescription);
+        topPanel.Controls.Add(formTable);
 
         // ─── Action Buttons ───
+        var btnFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 45,
+            BackColor = Color.Transparent,
+            WrapContents = true,
+            Padding = new Padding(0, 3, 0, 0),
+        };
+
         _btnAdd = ThemeManager.CreateButton("➕ Add", ThemeManager.Success, 120);
-        _btnAdd.Location = new Point(25, 180);
         _btnAdd.Click += BtnAdd_Click;
-        topPanel.Controls.Add(_btnAdd);
+        _btnAdd.Margin = new Padding(0, 0, 8, 0);
 
         _btnEdit = ThemeManager.CreateButton("✏️ Update", ThemeManager.Info, 120);
-        _btnEdit.Location = new Point(155, 180);
         _btnEdit.Click += BtnEdit_Click;
         _btnEdit.Enabled = false;
-        topPanel.Controls.Add(_btnEdit);
+        _btnEdit.Margin = new Padding(0, 0, 8, 0);
 
         _btnDelete = ThemeManager.CreateButton("❌ Delete", ThemeManager.Danger, 120);
-        _btnDelete.Location = new Point(285, 180);
         _btnDelete.Click += BtnDelete_Click;
         _btnDelete.Enabled = false;
-        topPanel.Controls.Add(_btnDelete);
+        _btnDelete.Margin = new Padding(0, 0, 8, 0);
 
         _btnClear = ThemeManager.CreateButton("🔄 Clear", ThemeManager.Card, 120);
-        _btnClear.Location = new Point(415, 180);
         _btnClear.Click += (s, e) => ClearForm();
-        topPanel.Controls.Add(_btnClear);
+        _btnClear.Margin = new Padding(0, 0, 8, 0);
+
+        btnFlow.Controls.AddRange(new Control[] { _btnAdd, _btnEdit, _btnDelete, _btnClear });
+        topPanel.Controls.Add(btnFlow);
+
+        topPanel.Controls.SetChildIndex(sectionTitle, 2);
+        topPanel.Controls.SetChildIndex(formTable, 1);
+        topPanel.Controls.SetChildIndex(btnFlow, 0);
 
         this.Controls.Add(topPanel);
 
@@ -107,7 +139,7 @@ public class ServicesPanel : UserControl
         this.Controls.Add(spacer);
 
         // ═══════════════════════════════════════════════════
-        // BOTTOM SECTION: Search + DataGrid
+        // BOTTOM: Search + DataGrid
         // ═══════════════════════════════════════════════════
         var bottomPanel = new Panel
         {
@@ -119,22 +151,21 @@ public class ServicesPanel : UserControl
         bottomPanel.SizeChanged += (s, e) =>
             bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
 
-        // Search bar
+        // Search bar — responsive
         var searchPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 45,
+            Height = 50,
             BackColor = Color.Transparent,
         };
 
         _txtSearch = ThemeManager.CreateTextBox("🔍  Search by service name...", 350);
-        _txtSearch.Location = new Point(0, 5);
+        _txtSearch.Dock = DockStyle.Fill;
+        _txtSearch.MaximumSize = new Size(500, 0);  // Don't grow beyond 500px
         _txtSearch.TextChanged += (s, e) => RefreshData();
         searchPanel.Controls.Add(_txtSearch);
-
         bottomPanel.Controls.Add(searchPanel);
 
-        // DataGridView
         _dgvServices = new DataGridView { Dock = DockStyle.Fill };
         ThemeManager.StyleDataGridView(_dgvServices);
 
@@ -147,16 +178,33 @@ public class ServicesPanel : UserControl
         _dgvServices.CellClick += DgvServices_CellClick;
         bottomPanel.Controls.Add(_dgvServices);
 
-        // Fix Z-order
         bottomPanel.Controls.SetChildIndex(searchPanel, 1);
         bottomPanel.Controls.SetChildIndex(_dgvServices, 0);
 
         this.Controls.Add(bottomPanel);
 
-        // Fix top-level Z-order
         this.Controls.SetChildIndex(topPanel, 2);
         this.Controls.SetChildIndex(spacer, 1);
         this.Controls.SetChildIndex(bottomPanel, 0);
+    }
+
+    private Panel CreateFieldPanel(string label, out TextBox textBox, string placeholder)
+    {
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 0, 15, 5),
+        };
+        var lbl = ThemeManager.CreateLabel(label);
+        lbl.Dock = DockStyle.Top;
+        lbl.Height = 22;
+        textBox = ThemeManager.CreateTextBox(placeholder, 100);
+        textBox.Dock = DockStyle.Top;
+        textBox.Height = ThemeManager.InputHeight;
+        panel.Controls.Add(textBox);
+        panel.Controls.Add(lbl);
+        return panel;
     }
 
     private bool ValidateForm()
@@ -168,7 +216,6 @@ public class ServicesPanel : UserControl
             _txtName.Focus();
             return false;
         }
-
         if (_nudPrice.Value <= 0)
         {
             MessageBox.Show("Price must be greater than $0.00.", "Validation Error",
@@ -176,14 +223,12 @@ public class ServicesPanel : UserControl
             _nudPrice.Focus();
             return false;
         }
-
         return true;
     }
 
     private void BtnAdd_Click(object? sender, EventArgs e)
     {
         if (!ValidateForm()) return;
-
         try
         {
             ServiceRepository.Add(new Service
@@ -213,7 +258,6 @@ public class ServicesPanel : UserControl
             return;
         }
         if (!ValidateForm()) return;
-
         try
         {
             ServiceRepository.Update(new Service
@@ -238,12 +282,9 @@ public class ServicesPanel : UserControl
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
         if (_selectedServiceId == 0) return;
-
         var result = MessageBox.Show(
             $"Are you sure you want to delete service \"{_txtName.Text}\"?\nThis action cannot be undone.",
-            "Confirm Delete",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-
+            "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         if (result == DialogResult.Yes)
         {
             try
@@ -265,18 +306,12 @@ public class ServicesPanel : UserControl
     private void DgvServices_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex < 0) return;
-
         var row = _dgvServices.Rows[e.RowIndex];
         _selectedServiceId = Convert.ToInt32(row.Cells["Id"].Value);
         _txtName.Text = row.Cells["Name"].Value?.ToString() ?? "";
-
-        // Parse price from currency format
         var priceStr = row.Cells["Price"].Value?.ToString()?.Replace("$", "").Trim() ?? "0";
-        if (decimal.TryParse(priceStr, out var price))
-            _nudPrice.Value = price;
-
+        if (decimal.TryParse(priceStr, out var price)) _nudPrice.Value = price;
         _txtDescription.Text = row.Cells["Description"].Value?.ToString() ?? "";
-
         _btnEdit.Enabled = true;
         _btnDelete.Enabled = true;
     }
@@ -292,9 +327,6 @@ public class ServicesPanel : UserControl
         _dgvServices.ClearSelection();
     }
 
-    /// <summary>
-    /// Load/reload services into the DataGrid. Supports search filtering.
-    /// </summary>
     public void RefreshData()
     {
         try
@@ -303,7 +335,6 @@ public class ServicesPanel : UserControl
             var services = string.IsNullOrEmpty(searchText)
                 ? ServiceRepository.GetAll()
                 : ServiceRepository.Search(searchText);
-
             _dgvServices.Rows.Clear();
             foreach (var s in services)
             {

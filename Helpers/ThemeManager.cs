@@ -4,6 +4,7 @@ namespace desktop_pos.Helpers;
 /// Centralized theme/styling manager — B Graphics orange/gold + dark grey theme.
 /// Provides colors, fonts, and factory methods for creating consistently styled
 /// WinForms controls with a modern, clearly visible professional UI.
+/// Includes DPI-aware scaling for full responsiveness across laptops and desktops.
 /// </summary>
 public static class ThemeManager
 {
@@ -56,12 +57,58 @@ public static class ThemeManager
     public static readonly Font SidebarFont = new("Segoe UI", 10, FontStyle.Regular);
     public static readonly Font SidebarActiveFont = new("Segoe UI Semibold", 10, FontStyle.Bold);
 
-    // ─── Sizing ───
+    // ─── Base Sizing (at 96 DPI / 100% scale) ───
     public const int SidebarWidth = 250;
     public const int CardRadius = 12;
     public const int ButtonRadius = 8;
     public const int InputHeight = 40;
     public const int ButtonHeight = 40;
+
+    // ═══════════════════════════════════════════════════════════
+    //  DPI / SCALING HELPERS
+    // ═══════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Returns the current DPI scale factor relative to 96 DPI.
+    /// e.g., 1.0 at 100%, 1.25 at 125%, 1.5 at 150%.
+    /// </summary>
+    public static float GetDpiScale()
+    {
+        using var g = Graphics.FromHwnd(IntPtr.Zero);
+        return g.DpiX / 96f;
+    }
+
+    /// <summary>
+    /// Scales an integer value by the current DPI factor.
+    /// </summary>
+    public static int ScaleInt(int value)
+    {
+        return (int)(value * GetDpiScale());
+    }
+
+    /// <summary>
+    /// Scales a Size value by the current DPI factor.
+    /// </summary>
+    public static Size ScaleSize(int width, int height)
+    {
+        var s = GetDpiScale();
+        return new Size((int)(width * s), (int)(height * s));
+    }
+
+    /// <summary>
+    /// Returns the sidebar width scaled for the current DPI.
+    /// </summary>
+    public static int ScaledSidebarWidth => ScaleInt(SidebarWidth);
+
+    /// <summary>
+    /// Returns the input height scaled for the current DPI.
+    /// </summary>
+    public static int ScaledInputHeight => ScaleInt(InputHeight);
+
+    /// <summary>
+    /// Returns the button height scaled for the current DPI.
+    /// </summary>
+    public static int ScaledButtonHeight => ScaleInt(ButtonHeight);
 
     // ─── Win32 Rounded Corner Support ───
     [System.Runtime.InteropServices.DllImport("Gdi32.dll", EntryPoint = "CreateRoundRectRgn")]

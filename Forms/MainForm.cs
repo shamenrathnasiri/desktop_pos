@@ -5,6 +5,7 @@ namespace desktop_pos.Forms;
 /// <summary>
 /// Main application form with sidebar navigation and B Graphics branding.
 /// Orange/gold theme with dark grey background for a modern, professional look.
+/// Fully responsive — adapts to all laptop and desktop screen sizes.
 /// </summary>
 public class MainForm : Form
 {
@@ -40,11 +41,12 @@ public class MainForm : Form
         // ─── Form Settings ───
         this.Text = "B Graphics — Service POS System";
         this.WindowState = FormWindowState.Maximized;
-        this.MinimumSize = new Size(1200, 700);
+        this.MinimumSize = new Size(1024, 600);
         this.BackColor = ThemeManager.Background;
         this.ForeColor = ThemeManager.TextPrimary;
         this.Font = ThemeManager.BodyFont;
         this.DoubleBuffered = true;
+        this.AutoScaleMode = AutoScaleMode.Dpi;
 
         // Set window icon from logo
         try
@@ -87,14 +89,14 @@ public class MainForm : Form
         this.Controls.Add(_statusBar);
 
         // ═══════════════════════════════════════════════════
-        //  SIDEBAR
+        //  SIDEBAR (responsive width via Resize event)
         // ═══════════════════════════════════════════════════
         _sidebar = new Panel
         {
-            Width = ThemeManager.SidebarWidth,
             Dock = DockStyle.Left,
             BackColor = ThemeManager.SidebarBg,
         };
+        ApplySidebarWidth();
 
         // ─── Sidebar header with logo ───
         var sidebarHeader = new Panel
@@ -124,7 +126,7 @@ public class MainForm : Form
             Font = new Font("Segoe UI", 16, FontStyle.Bold),
             ForeColor = ThemeManager.Primary,
             Location = new Point(68, 22),
-            Size = new Size(160, 28),
+            AutoSize = true,
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
@@ -136,7 +138,7 @@ public class MainForm : Form
             Font = new Font("Segoe UI", 8, FontStyle.Bold),
             ForeColor = ThemeManager.Accent,
             Location = new Point(70, 50),
-            Size = new Size(120, 16),
+            AutoSize = true,
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
         };
@@ -236,7 +238,7 @@ public class MainForm : Form
             Height = 60,
             Dock = DockStyle.Top,
             BackColor = ThemeManager.HeaderBg,
-            Padding = new Padding(30, 0, 30, 0),
+            Padding = new Padding(25, 0, 25, 0),
         };
 
         _headerTitle = new Label
@@ -274,7 +276,7 @@ public class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = ThemeManager.Background,
-            Padding = new Padding(25),
+            Padding = new Padding(20),
         };
         rightPanel.Controls.Add(_contentPanel);
 
@@ -283,6 +285,9 @@ public class MainForm : Form
         rightPanel.Controls.SetChildIndex(_contentPanel, 0);
 
         this.Controls.Add(rightPanel);
+
+        // ─── Respond to form resize for sidebar ───
+        this.Resize += (s, e) => ApplySidebarWidth();
 
         // ─── Timer for date/time updates ───
         var timer = new System.Windows.Forms.Timer();
@@ -296,6 +301,32 @@ public class MainForm : Form
         timer.Start();
     }
 
+    /// <summary>
+    /// Dynamically adjusts sidebar width based on the form's client width.
+    /// Narrower on smaller screens, standard on wider ones.
+    /// </summary>
+    private void ApplySidebarWidth()
+    {
+        int clientW = this.ClientSize.Width;
+        int sidebarW;
+
+        if (clientW < 1100)
+            sidebarW = 200;
+        else if (clientW < 1400)
+            sidebarW = 230;
+        else
+            sidebarW = ThemeManager.SidebarWidth; // 250
+
+        _sidebar.Width = sidebarW;
+
+        // Re-apply nav button rounded regions with new width
+        foreach (var navPanel in _navPanels)
+        {
+            navPanel.Region = Region.FromHrgn(
+                ThemeManager.CreateRoundRectRgn(0, 0, sidebarW - 24, 46, 10, 10));
+        }
+    }
+
     private Panel CreateNavButton(string icon, string label, int index)
     {
         var panel = new Panel
@@ -307,7 +338,7 @@ public class MainForm : Form
             Margin = new Padding(0, 2, 0, 2),
             Tag = index,
         };
-        panel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, ThemeManager.SidebarWidth - 24, 46, 10, 10));
+        panel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, _sidebar.Width - 24, 46, 10, 10));
 
         var iconLbl = new Label
         {
@@ -328,6 +359,7 @@ public class MainForm : Form
             Size = new Size(160, 46),
             TextAlign = ContentAlignment.MiddleLeft,
             BackColor = Color.Transparent,
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
         };
 
         // Active indicator bar (orange when active)

@@ -7,10 +7,10 @@ namespace desktop_pos.Forms;
 
 /// <summary>
 /// Customer management panel with full CRUD, search, and validation.
+/// Fully responsive — uses TableLayoutPanel for form fields and Dock-based search.
 /// </summary>
 public class CustomersPanel : UserControl
 {
-    // ─── Form fields ───
     private TextBox _txtName = null!;
     private TextBox _txtEmail = null!;
     private TextBox _txtAddress = null!;
@@ -33,14 +33,14 @@ public class CustomersPanel : UserControl
     private void InitializeUI()
     {
         // ═══════════════════════════════════════════════════
-        // TOP SECTION: Form fields + Action buttons
+        // TOP SECTION: Form fields using TableLayoutPanel
         // ═══════════════════════════════════════════════════
         var topPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 230,
+            Height = 235,
             BackColor = ThemeManager.Surface,
-            Padding = new Padding(25, 20, 25, 15),
+            Padding = new Padding(25, 15, 25, 10),
         };
         topPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, topPanel.Width, topPanel.Height, 12, 12));
         topPanel.SizeChanged += (s, e) =>
@@ -48,65 +48,84 @@ public class CustomersPanel : UserControl
 
         // Section title
         var sectionTitle = ThemeManager.CreateLabel("👥  Customer Information", ThemeManager.TitleFont, ThemeManager.Primary);
-        sectionTitle.Location = new Point(25, 15);
+        sectionTitle.Dock = DockStyle.Top;
+        sectionTitle.Height = 30;
         topPanel.Controls.Add(sectionTitle);
 
-        // ─── Row 1: Name + Email ───
-        var lblName = ThemeManager.CreateLabel("Name *");
-        lblName.Location = new Point(25, 55);
-        topPanel.Controls.Add(lblName);
+        // ─── Form fields in TableLayoutPanel for responsive layout ───
+        var formTable = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 140,
+            ColumnCount = 4,
+            RowCount = 2,
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 5, 0, 0),
+        };
+        // 4 columns: 2 pairs of (label + field), each pair takes 50%
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        formTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        formTable.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        formTable.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
-        _txtName = ThemeManager.CreateTextBox("Enter customer name", 280);
-        _txtName.Location = new Point(25, 75);
-        topPanel.Controls.Add(_txtName);
+        // Row 0: Name + Email
+        var namePanel = CreateFieldPanel("Name *", out _txtName, "Enter customer name");
+        formTable.Controls.Add(namePanel, 0, 0);
+        formTable.SetColumnSpan(namePanel, 2);
 
-        var lblEmail = ThemeManager.CreateLabel("Email");
-        lblEmail.Location = new Point(325, 55);
-        topPanel.Controls.Add(lblEmail);
+        var emailPanel = CreateFieldPanel("Email", out _txtEmail, "Enter email address");
+        formTable.Controls.Add(emailPanel, 2, 0);
+        formTable.SetColumnSpan(emailPanel, 2);
 
-        _txtEmail = ThemeManager.CreateTextBox("Enter email address", 280);
-        _txtEmail.Location = new Point(325, 75);
-        topPanel.Controls.Add(_txtEmail);
+        // Row 1: Phone + Address
+        var phonePanel = CreateFieldPanel("Phone *", out _txtPhone, "Enter phone number");
+        formTable.Controls.Add(phonePanel, 0, 1);
+        formTable.SetColumnSpan(phonePanel, 2);
 
-        // ─── Row 2: Phone + Address ───
-        var lblPhone = ThemeManager.CreateLabel("Phone *");
-        lblPhone.Location = new Point(25, 115);
-        topPanel.Controls.Add(lblPhone);
+        var addressPanel = CreateFieldPanel("Address", out _txtAddress, "Enter address");
+        formTable.Controls.Add(addressPanel, 2, 1);
+        formTable.SetColumnSpan(addressPanel, 2);
 
-        _txtPhone = ThemeManager.CreateTextBox("Enter phone number", 280);
-        _txtPhone.Location = new Point(25, 135);
-        topPanel.Controls.Add(_txtPhone);
+        topPanel.Controls.Add(formTable);
 
-        var lblAddress = ThemeManager.CreateLabel("Address");
-        lblAddress.Location = new Point(325, 115);
-        topPanel.Controls.Add(lblAddress);
+        // ─── Action Buttons (FlowLayout for responsive wrapping) ───
+        var btnFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 45,
+            BackColor = Color.Transparent,
+            WrapContents = true,
+            Padding = new Padding(0, 3, 0, 0),
+        };
 
-        _txtAddress = ThemeManager.CreateTextBox("Enter address", 280);
-        _txtAddress.Location = new Point(325, 135);
-        topPanel.Controls.Add(_txtAddress);
-
-        // ─── Action Buttons ───
         _btnAdd = ThemeManager.CreateButton("➕ Add", ThemeManager.Success, 120);
-        _btnAdd.Location = new Point(25, 180);
         _btnAdd.Click += BtnAdd_Click;
-        topPanel.Controls.Add(_btnAdd);
 
         _btnEdit = ThemeManager.CreateButton("✏️ Update", ThemeManager.Info, 120);
-        _btnEdit.Location = new Point(155, 180);
         _btnEdit.Click += BtnEdit_Click;
         _btnEdit.Enabled = false;
-        topPanel.Controls.Add(_btnEdit);
 
         _btnDelete = ThemeManager.CreateButton("❌ Delete", ThemeManager.Danger, 120);
-        _btnDelete.Location = new Point(285, 180);
         _btnDelete.Click += BtnDelete_Click;
         _btnDelete.Enabled = false;
-        topPanel.Controls.Add(_btnDelete);
 
         _btnClear = ThemeManager.CreateButton("🔄 Clear", ThemeManager.Card, 120);
-        _btnClear.Location = new Point(415, 180);
         _btnClear.Click += (s, e) => ClearForm();
-        topPanel.Controls.Add(_btnClear);
+
+        _btnAdd.Margin = new Padding(0, 0, 8, 0);
+        _btnEdit.Margin = new Padding(0, 0, 8, 0);
+        _btnDelete.Margin = new Padding(0, 0, 8, 0);
+        _btnClear.Margin = new Padding(0, 0, 8, 0);
+
+        btnFlow.Controls.AddRange(new Control[] { _btnAdd, _btnEdit, _btnDelete, _btnClear });
+        topPanel.Controls.Add(btnFlow);
+
+        // Fix Z-order inside topPanel
+        topPanel.Controls.SetChildIndex(sectionTitle, 2);
+        topPanel.Controls.SetChildIndex(formTable, 1);
+        topPanel.Controls.SetChildIndex(btnFlow, 0);
 
         this.Controls.Add(topPanel);
 
@@ -129,27 +148,23 @@ public class CustomersPanel : UserControl
         bottomPanel.SizeChanged += (s, e) =>
             bottomPanel.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, bottomPanel.Width, bottomPanel.Height, 12, 12));
 
-        // Search bar
+        // Search bar — responsive: fills top of bottom panel
         var searchPanel = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 45,
+            Height = 50,
             BackColor = Color.Transparent,
         };
 
         _txtSearch = ThemeManager.CreateTextBox("🔍  Search by name or phone...", 350);
-        _txtSearch.Location = new Point(0, 5);
+        _txtSearch.Dock = DockStyle.Fill;
+        _txtSearch.MaximumSize = new Size(500, 0);  // Don't grow beyond 500px
         _txtSearch.TextChanged += (s, e) => RefreshData();
         searchPanel.Controls.Add(_txtSearch);
 
-        var searchCountLabel = ThemeManager.CreateLabel("", ThemeManager.SmallFont, ThemeManager.TextMuted);
-        searchCountLabel.Name = "searchCount";
-        searchCountLabel.Location = new Point(360, 14);
-        searchPanel.Controls.Add(searchCountLabel);
-
         bottomPanel.Controls.Add(searchPanel);
 
-        // DataGridView
+        // DataGridView fills remaining space
         _dgvCustomers = new DataGridView { Dock = DockStyle.Fill };
         ThemeManager.StyleDataGridView(_dgvCustomers);
 
@@ -163,21 +178,42 @@ public class CustomersPanel : UserControl
         _dgvCustomers.CellClick += DgvCustomers_CellClick;
         bottomPanel.Controls.Add(_dgvCustomers);
 
-        // Fix Z-order
         bottomPanel.Controls.SetChildIndex(searchPanel, 1);
         bottomPanel.Controls.SetChildIndex(_dgvCustomers, 0);
 
         this.Controls.Add(bottomPanel);
 
-        // Fix top-level Z-order
         this.Controls.SetChildIndex(topPanel, 2);
         this.Controls.SetChildIndex(spacer, 1);
         this.Controls.SetChildIndex(bottomPanel, 0);
     }
 
     /// <summary>
-    /// Validates form fields. Returns true if valid.
+    /// Creates a label + textbox panel for use inside a TableLayoutPanel.
     /// </summary>
+    private Panel CreateFieldPanel(string label, out TextBox textBox, string placeholder)
+    {
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 0, 15, 5),
+        };
+
+        var lbl = ThemeManager.CreateLabel(label);
+        lbl.Dock = DockStyle.Top;
+        lbl.Height = 22;
+
+        textBox = ThemeManager.CreateTextBox(placeholder, 100);
+        textBox.Dock = DockStyle.Top;
+        textBox.Height = ThemeManager.InputHeight;
+
+        panel.Controls.Add(textBox);
+        panel.Controls.Add(lbl);
+
+        return panel;
+    }
+
     private bool ValidateForm()
     {
         if (string.IsNullOrWhiteSpace(_txtName.Text))
@@ -196,7 +232,6 @@ public class CustomersPanel : UserControl
             return false;
         }
 
-        // Validate email format if provided
         if (!string.IsNullOrWhiteSpace(_txtEmail.Text))
         {
             var emailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
@@ -209,7 +244,6 @@ public class CustomersPanel : UserControl
             }
         }
 
-        // Validate phone - allow digits, spaces, dashes, plus
         var phonePattern = @"^[\d\s\-\+\(\)]{7,20}$";
         if (!Regex.IsMatch(_txtPhone.Text.Trim(), phonePattern))
         {
@@ -225,7 +259,6 @@ public class CustomersPanel : UserControl
     private void BtnAdd_Click(object? sender, EventArgs e)
     {
         if (!ValidateForm()) return;
-
         try
         {
             CustomerRepository.Add(new Customer
@@ -256,7 +289,6 @@ public class CustomersPanel : UserControl
             return;
         }
         if (!ValidateForm()) return;
-
         try
         {
             CustomerRepository.Update(new Customer
@@ -282,12 +314,10 @@ public class CustomersPanel : UserControl
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
         if (_selectedCustomerId == 0) return;
-
         var result = MessageBox.Show(
             $"Are you sure you want to delete customer \"{_txtName.Text}\"?\nThis action cannot be undone.",
             "Confirm Delete",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-
         if (result == DialogResult.Yes)
         {
             try
@@ -309,14 +339,12 @@ public class CustomersPanel : UserControl
     private void DgvCustomers_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex < 0) return;
-
         var row = _dgvCustomers.Rows[e.RowIndex];
         _selectedCustomerId = Convert.ToInt32(row.Cells["Id"].Value);
         _txtName.Text = row.Cells["Name"].Value?.ToString() ?? "";
         _txtEmail.Text = row.Cells["Email"].Value?.ToString() ?? "";
         _txtPhone.Text = row.Cells["Phone"].Value?.ToString() ?? "";
         _txtAddress.Text = row.Cells["Address"].Value?.ToString() ?? "";
-
         _btnEdit.Enabled = true;
         _btnDelete.Enabled = true;
     }
@@ -333,9 +361,6 @@ public class CustomersPanel : UserControl
         _dgvCustomers.ClearSelection();
     }
 
-    /// <summary>
-    /// Load/reload customers into the DataGrid. Supports search filtering.
-    /// </summary>
     public void RefreshData()
     {
         try
@@ -350,11 +375,6 @@ public class CustomersPanel : UserControl
             {
                 _dgvCustomers.Rows.Add(c.Id, c.Name, c.Email, c.Phone, c.Address, c.CreatedDate.ToString("MMM dd, yyyy"));
             }
-
-            // Update search count
-            var countLabel = this.Controls.Find("searchCount", true).FirstOrDefault() as Label;
-            if (countLabel != null)
-                countLabel.Text = $"{customers.Count} customer(s) found";
         }
         catch (Exception ex)
         {

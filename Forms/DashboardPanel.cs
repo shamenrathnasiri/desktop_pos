@@ -5,7 +5,7 @@ namespace desktop_pos.Forms;
 
 /// <summary>
 /// Dashboard panel showing key statistics cards and recent bills.
-/// Uses the B Graphics orange/gold color theme with dark grey.
+/// Fully responsive — cards auto-resize and labels reposition based on card size.
 /// </summary>
 public class DashboardPanel : UserControl
 {
@@ -14,12 +14,14 @@ public class DashboardPanel : UserControl
     private Label _totalBillsValue = null!;
     private Label _todayRevenueValue = null!;
     private DataGridView _recentBillsGrid = null!;
+    private FlowLayoutPanel _cardsPanel = null!;
 
     public DashboardPanel()
     {
         this.BackColor = ThemeManager.Background;
         this.DoubleBuffered = true;
         InitializeUI();
+        this.Resize += (s, e) => ArrangeCards();
     }
 
     private void InitializeUI()
@@ -36,8 +38,8 @@ public class DashboardPanel : UserControl
         };
         this.Controls.Add(welcomeLabel);
 
-        // ─── Stats Cards Row ───
-        var cardsPanel = new FlowLayoutPanel
+        // ─── Stats Cards Row (responsive) ───
+        _cardsPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
             Height = 140,
@@ -47,24 +49,20 @@ public class DashboardPanel : UserControl
             Padding = new Padding(0),
         };
 
-        // Card 1: Total Customers — blue accent
         var (card1, val1) = CreateStatCard("👥  Total Customers", "0", "registered", ThemeManager.Info);
         _totalCustomersValue = val1;
 
-        // Card 2: Total Services — orange accent
         var (card2, val2) = CreateStatCard("✂️  Total Services", "0", "available", ThemeManager.Primary);
         _totalServicesValue = val2;
 
-        // Card 3: Total Bills — gold accent
         var (card3, val3) = CreateStatCard("🧾  Total Bills", "0", "generated", ThemeManager.Accent);
         _totalBillsValue = val3;
 
-        // Card 4: Today's Revenue — green accent
         var (card4, val4) = CreateStatCard("💰  Today's Revenue", "$0.00", "earned today", ThemeManager.Success);
         _todayRevenueValue = val4;
 
-        cardsPanel.Controls.AddRange(new Control[] { card1, card2, card3, card4 });
-        this.Controls.Add(cardsPanel);
+        _cardsPanel.Controls.AddRange(new Control[] { card1, card2, card3, card4 });
+        this.Controls.Add(_cardsPanel);
 
         // ─── Spacer ───
         var spacer = new Panel { Dock = DockStyle.Top, Height = 20, BackColor = Color.Transparent };
@@ -107,11 +105,58 @@ public class DashboardPanel : UserControl
 
         this.Controls.Add(recentPanel);
 
-        // Fix Z-order for dock layout
+        // Fix Z-order
         this.Controls.SetChildIndex(welcomeLabel, 3);
-        this.Controls.SetChildIndex(cardsPanel, 2);
+        this.Controls.SetChildIndex(_cardsPanel, 2);
         this.Controls.SetChildIndex(spacer, 1);
         this.Controls.SetChildIndex(recentPanel, 0);
+    }
+
+    /// <summary>
+    /// Dynamically sizes stat cards to fill available width equally.
+    /// Also repositions internal labels proportionally.
+    /// </summary>
+    private void ArrangeCards()
+    {
+        if (_cardsPanel == null || _cardsPanel.Controls.Count == 0) return;
+        int gap = 16;
+        int count = _cardsPanel.Controls.Count;
+        int totalGaps = (count - 1) * gap;
+        int cardWidth = (_cardsPanel.ClientSize.Width - totalGaps) / count;
+        if (cardWidth < 140) cardWidth = 140;
+
+        int cardHeight = _cardsPanel.ClientSize.Height - 10;
+        if (cardHeight < 80) cardHeight = 80;
+
+        foreach (Control c in _cardsPanel.Controls)
+        {
+            c.Size = new Size(cardWidth, cardHeight);
+            c.Margin = new Padding(0, 0, gap, 0);
+
+            // Re-apply rounded corners
+            c.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, c.Width, c.Height, 12, 12));
+
+            // Reposition the accent bar width
+            if (c.Controls.Count >= 4)
+            {
+                // accent bar (index 0 when added)
+                var accent = c.Controls[c.Controls.Count - 1]; // last added = first in visual
+                if (accent is Panel accentPanel && accentPanel.Height <= 5)
+                {
+                    accentPanel.Width = cardWidth;
+                }
+
+                // Reposition subtitle label to bottom of card
+                var subtitleLbl = c.Controls[0]; // first added = last in Z-order
+                if (subtitleLbl is Label stl)
+                {
+                    stl.Location = new Point(20, cardHeight - 30);
+                }
+            }
+        }
+
+        // Remove margin from last card
+        _cardsPanel.Controls[count - 1].Margin = new Padding(0);
     }
 
     private (Panel card, Label valueLabel) CreateStatCard(string title, string value, string subtitle, Color accentColor)
@@ -125,12 +170,12 @@ public class DashboardPanel : UserControl
         };
         card.Region = Region.FromHrgn(ThemeManager.CreateRoundRectRgn(0, 0, card.Width, card.Height, 12, 12));
 
-        // Accent bar on top (orange/gold theme)
         var accent = new Panel
         {
-            Size = new Size(240, 3),
+            Size = new Size(card.Width, 3),
             Location = new Point(0, 0),
             BackColor = accentColor,
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
         };
         card.Controls.Add(accent);
 
@@ -170,9 +215,6 @@ public class DashboardPanel : UserControl
         return (card, valueLbl);
     }
 
-    /// <summary>
-    /// Refreshes all dashboard statistics and the recent bills grid.
-    /// </summary>
     public void RefreshData()
     {
         try
@@ -182,7 +224,6 @@ public class DashboardPanel : UserControl
             _totalBillsValue.Text = BillRepository.GetTotalBillCount().ToString();
             _todayRevenueValue.Text = $"${BillRepository.GetTodayRevenue():N2}";
 
-            // Load recent bills
             _recentBillsGrid.Rows.Clear();
             var recentBills = BillRepository.GetRecentBills(15);
             foreach (var bill in recentBills)
