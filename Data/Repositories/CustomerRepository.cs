@@ -1,100 +1,120 @@
 using desktop_pos.Models;
+using Microsoft.Data.Sqlite;
 
 namespace desktop_pos.Data.Repositories;
 
+/// <summary>
+/// Data access layer for Customer CRUD operations.
+/// </summary>
 public static class CustomerRepository
 {
-    public static List<Customer> GetAll(string search = "")
+    /// <summary>
+    /// Returns all customers ordered by name.
+    /// </summary>
+    public static List<Customer> GetAll()
     {
-        var customers = new List<Customer>();
+        var list = new List<Customer>();
         using var conn = DatabaseHelper.GetConnection();
         var cmd = conn.CreateCommand();
-
-        var whereClause = "";
-        if (!string.IsNullOrEmpty(search))
-        {
-            whereClause = " WHERE Name LIKE @s OR Phone LIKE @s OR Email LIKE @s";
-            cmd.Parameters.AddWithValue("@s", $"%{search}%");
-        }
-
-        cmd.CommandText = $"SELECT * FROM Customers{whereClause} ORDER BY Name";
-
+        cmd.CommandText = "SELECT Id, Name, Email, Address, Phone, CreatedDate FROM Customers ORDER BY Name";
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
-            customers.Add(MapCustomer(reader));
+            list.Add(new Customer
+            {
+                Id = reader.GetInt32(0),
+                Name = reader.GetString(1),
+                Email = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                Address = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                Phone = reader.IsDBNull(4) ? "" : reader.GetString(4),
+                CreatedDate = DateTime.TryParse(reader.IsDBNull(5) ? "" : reader.GetString(5), out var d) ? d : DateTime.Now,
+            });
         }
-        return customers;
+        return list;
     }
 
-    public static Customer? GetById(int id)
+    /// <summary>
+    /// Search customers by name or phone number.
+    /// </summary>
+    public static List<Customer> Search(string query)
     {
+        var list = new List<Customer>();
         using var conn = DatabaseHelper.GetConnection();
         var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT * FROM Customers WHERE Id = @id";
-        cmd.Parameters.AddWithValue("@id", id);
-
+        cmd.CommandText = @"SELECT Id, Name, Email, Address, Phone, CreatedDate 
+                            FROM Customers 
+                            WHERE Name LIKE @q OR Phone LIKE @q
+                            ORDER BY Name";
+        cmd.Parameters.AddWithValue("@q", $"%{query}%");
         using var reader = cmd.ExecuteReader();
-        if (reader.Read()) return MapCustomer(reader);
-        return null;
+        while (reader.Read())
+        {
+            list.Add(new Customer
+            {
+                Id = reader.GetInt32(0),
+                Name = reader.GetString(1),
+                Email = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                Address = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                Phone = reader.IsDBNull(4) ? "" : reader.GetString(4),
+                CreatedDate = DateTime.TryParse(reader.IsDBNull(5) ? "" : reader.GetString(5), out var d) ? d : DateTime.Now,
+            });
+        }
+        return list;
     }
 
-    public static void Create(Customer customer)
+    /// <summary>
+    /// Insert a new customer.
+    /// </summary>
+    public static void Add(Customer customer)
     {
         using var conn = DatabaseHelper.GetConnection();
         var cmd = conn.CreateCommand();
-        cmd.CommandText = @"INSERT INTO Customers (Name, Phone, Email, Address) 
-                            VALUES (@n, @p, @e, @a)";
-        cmd.Parameters.AddWithValue("@n", customer.Name);
-        cmd.Parameters.AddWithValue("@p", customer.Phone);
-        cmd.Parameters.AddWithValue("@e", customer.Email);
-        cmd.Parameters.AddWithValue("@a", customer.Address);
+        cmd.CommandText = @"INSERT INTO Customers (Name, Email, Address, Phone) 
+                            VALUES (@name, @email, @address, @phone)";
+        cmd.Parameters.AddWithValue("@name", customer.Name);
+        cmd.Parameters.AddWithValue("@email", customer.Email);
+        cmd.Parameters.AddWithValue("@address", customer.Address);
+        cmd.Parameters.AddWithValue("@phone", customer.Phone);
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// Update an existing customer.
+    /// </summary>
     public static void Update(Customer customer)
     {
         using var conn = DatabaseHelper.GetConnection();
         var cmd = conn.CreateCommand();
-        cmd.CommandText = @"UPDATE Customers SET Name=@n, Phone=@p, Email=@e, Address=@a WHERE Id=@id";
-        cmd.Parameters.AddWithValue("@n", customer.Name);
-        cmd.Parameters.AddWithValue("@p", customer.Phone);
-        cmd.Parameters.AddWithValue("@e", customer.Email);
-        cmd.Parameters.AddWithValue("@a", customer.Address);
+        cmd.CommandText = @"UPDATE Customers SET Name=@name, Email=@email, Address=@address, Phone=@phone 
+                            WHERE Id=@id";
         cmd.Parameters.AddWithValue("@id", customer.Id);
+        cmd.Parameters.AddWithValue("@name", customer.Name);
+        cmd.Parameters.AddWithValue("@email", customer.Email);
+        cmd.Parameters.AddWithValue("@address", customer.Address);
+        cmd.Parameters.AddWithValue("@phone", customer.Phone);
         cmd.ExecuteNonQuery();
     }
 
-    public static void UpdateTotalPurchases(int customerId, decimal amount)
-    {
-        using var conn = DatabaseHelper.GetConnection();
-        var cmd = conn.CreateCommand();
-        cmd.CommandText = "UPDATE Customers SET TotalPurchases = TotalPurchases + @a WHERE Id = @id";
-        cmd.Parameters.AddWithValue("@a", (double)amount);
-        cmd.Parameters.AddWithValue("@id", customerId);
-        cmd.ExecuteNonQuery();
-    }
-
+    /// <summary>
+    /// Delete a customer by ID.
+    /// </summary>
     public static void Delete(int id)
     {
         using var conn = DatabaseHelper.GetConnection();
         var cmd = conn.CreateCommand();
-        cmd.CommandText = "DELETE FROM Customers WHERE Id = @id";
+        cmd.CommandText = "DELETE FROM Customers WHERE Id=@id";
         cmd.Parameters.AddWithValue("@id", id);
         cmd.ExecuteNonQuery();
     }
 
-    private static Customer MapCustomer(Microsoft.Data.Sqlite.SqliteDataReader reader)
+    /// <summary>
+    /// Returns total number of customers.
+    /// </summary>
+    public static int GetTotalCount()
     {
-        return new Customer
-        {
-            Id = reader.GetInt32(0),
-            Name = reader.GetString(1),
-            Phone = reader.IsDBNull(2) ? "" : reader.GetString(2),
-            Email = reader.IsDBNull(3) ? "" : reader.GetString(3),
-            Address = reader.IsDBNull(4) ? "" : reader.GetString(4),
-            TotalPurchases = (decimal)reader.GetDouble(5),
-            CreatedAt = DateTime.Parse(reader.GetString(6)),
-        };
+        using var conn = DatabaseHelper.GetConnection();
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM Customers";
+        return Convert.ToInt32(cmd.ExecuteScalar());
     }
 }

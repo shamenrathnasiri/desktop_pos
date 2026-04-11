@@ -1,0 +1,52 @@
+## .NET / C# ##
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.exe
+*.dll
+*.pdb
+*.cache
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## Visual Studio ##
+.vs/
+*.rsuser
+*.sln.docstates
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.VisualState.xml
+*.opensdf
+*.sdf
+*.ipch
+*.aps
+*.ncrunchproject
+*.ncrunchsolution
+
+## NuGet ##
+*.nupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+
+## SQLite database files ##
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+## OS files ##
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+*~
+
+## Rider / JetBrains ##
+.idea/
+
+## Publish output ##
+publish/

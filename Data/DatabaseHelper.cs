@@ -1,13 +1,18 @@
 using Microsoft.Data.Sqlite;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace desktop_pos.Data;
 
+/// <summary>
+/// Manages SQLite database connection, schema creation, and seed data.
+/// Database file is created automatically in the application folder.
+/// </summary>
 public static class DatabaseHelper
 {
     private static string _connectionString = "";
 
+    /// <summary>
+    /// Initialize the database: create file, tables, and seed sample data.
+    /// </summary>
     public static void Initialize()
     {
         string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pos_database.db");
@@ -17,6 +22,9 @@ public static class DatabaseHelper
         SeedDefaultData();
     }
 
+    /// <summary>
+    /// Returns an open SQLite connection.
+    /// </summary>
     public static SqliteConnection GetConnection()
     {
         var connection = new SqliteConnection(_connectionString);
@@ -24,179 +32,106 @@ public static class DatabaseHelper
         return connection;
     }
 
+    /// <summary>
+    /// Creates all required tables if they don't exist.
+    /// </summary>
     private static void CreateTables()
     {
         using var connection = GetConnection();
         var command = connection.CreateCommand();
         command.CommandText = @"
-            CREATE TABLE IF NOT EXISTS Users (
-                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                Username TEXT NOT NULL UNIQUE,
-                PasswordHash TEXT NOT NULL,
-                FullName TEXT NOT NULL,
-                Role TEXT NOT NULL DEFAULT 'Cashier',
-                CreatedAt TEXT NOT NULL DEFAULT (datetime('now','localtime'))
-            );
-
-            CREATE TABLE IF NOT EXISTS Categories (
-                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                Name TEXT NOT NULL UNIQUE,
-                Description TEXT DEFAULT '',
-                IsActive INTEGER NOT NULL DEFAULT 1
-            );
-
-            CREATE TABLE IF NOT EXISTS Products (
-                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                Name TEXT NOT NULL,
-                Barcode TEXT DEFAULT '',
-                CategoryId INTEGER,
-                CostPrice REAL NOT NULL DEFAULT 0,
-                SellingPrice REAL NOT NULL DEFAULT 0,
-                StockQuantity INTEGER NOT NULL DEFAULT 0,
-                Unit TEXT DEFAULT 'pcs',
-                IsActive INTEGER NOT NULL DEFAULT 1,
-                CreatedAt TEXT NOT NULL DEFAULT (datetime('now','localtime')),
-                FOREIGN KEY (CategoryId) REFERENCES Categories(Id)
-            );
-
             CREATE TABLE IF NOT EXISTS Customers (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Name TEXT NOT NULL,
-                Phone TEXT DEFAULT '',
                 Email TEXT DEFAULT '',
                 Address TEXT DEFAULT '',
-                TotalPurchases REAL NOT NULL DEFAULT 0,
-                CreatedAt TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+                Phone TEXT DEFAULT '',
+                CreatedDate TEXT NOT NULL DEFAULT (datetime('now','localtime'))
             );
 
-            CREATE TABLE IF NOT EXISTS Sales (
+            CREATE TABLE IF NOT EXISTS Services (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                InvoiceNumber TEXT NOT NULL UNIQUE,
+                Name TEXT NOT NULL,
+                Price REAL NOT NULL DEFAULT 0,
+                Description TEXT DEFAULT '',
+                CreatedDate TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+            );
+
+            CREATE TABLE IF NOT EXISTS Bills (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                BillNumber TEXT NOT NULL UNIQUE,
                 CustomerId INTEGER,
-                UserId INTEGER NOT NULL,
-                SubTotal REAL NOT NULL DEFAULT 0,
-                DiscountPercent REAL NOT NULL DEFAULT 0,
-                DiscountAmount REAL NOT NULL DEFAULT 0,
-                TaxPercent REAL NOT NULL DEFAULT 0,
-                TaxAmount REAL NOT NULL DEFAULT 0,
-                TotalAmount REAL NOT NULL DEFAULT 0,
-                PaidAmount REAL NOT NULL DEFAULT 0,
-                ChangeAmount REAL NOT NULL DEFAULT 0,
-                PaymentMethod TEXT NOT NULL DEFAULT 'Cash',
-                SaleDate TEXT NOT NULL DEFAULT (datetime('now','localtime')),
-                FOREIGN KEY (CustomerId) REFERENCES Customers(Id),
-                FOREIGN KEY (UserId) REFERENCES Users(Id)
-            );
-
-            CREATE TABLE IF NOT EXISTS SaleItems (
-                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                SaleId INTEGER NOT NULL,
-                ProductId INTEGER NOT NULL,
-                ProductName TEXT NOT NULL,
-                UnitPrice REAL NOT NULL DEFAULT 0,
-                Quantity INTEGER NOT NULL DEFAULT 1,
-                Discount REAL NOT NULL DEFAULT 0,
+                CustomerName TEXT NOT NULL,
+                BillDate TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+                Subtotal REAL NOT NULL DEFAULT 0,
                 Total REAL NOT NULL DEFAULT 0,
-                FOREIGN KEY (SaleId) REFERENCES Sales(Id) ON DELETE CASCADE,
-                FOREIGN KEY (ProductId) REFERENCES Products(Id)
+                FOREIGN KEY (CustomerId) REFERENCES Customers(Id)
             );
 
-            CREATE TABLE IF NOT EXISTS Settings (
-                Key TEXT PRIMARY KEY,
-                Value TEXT
+            CREATE TABLE IF NOT EXISTS BillItems (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                BillId INTEGER NOT NULL,
+                ServiceId INTEGER NOT NULL,
+                ServiceName TEXT NOT NULL,
+                Price REAL NOT NULL DEFAULT 0,
+                Quantity INTEGER NOT NULL DEFAULT 1,
+                FOREIGN KEY (BillId) REFERENCES Bills(Id) ON DELETE CASCADE,
+                FOREIGN KEY (ServiceId) REFERENCES Services(Id)
             );
         ";
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// Seeds default walk-in customer and sample services if tables are empty.
+    /// </summary>
     private static void SeedDefaultData()
     {
         using var connection = GetConnection();
 
-        // Seed admin user
+        // Seed default "Walk-in Customer"
         var checkCmd = connection.CreateCommand();
-        checkCmd.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = 'admin'";
+        checkCmd.CommandText = "SELECT COUNT(*) FROM Customers";
         var count = Convert.ToInt32(checkCmd.ExecuteScalar());
 
         if (count == 0)
         {
             var cmd = connection.CreateCommand();
-            cmd.CommandText = @"INSERT INTO Users (Username, PasswordHash, FullName, Role) 
-                                VALUES ('admin', @hash, 'Administrator', 'Admin')";
-            cmd.Parameters.AddWithValue("@hash", HashPassword("admin123"));
-            cmd.ExecuteNonQuery();
-        }
-
-        // Seed default settings
-        var settingsCheck = connection.CreateCommand();
-        settingsCheck.CommandText = "SELECT COUNT(*) FROM Settings";
-        var settingsCount = Convert.ToInt32(settingsCheck.ExecuteScalar());
-
-        if (settingsCount == 0)
-        {
-            var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-                INSERT INTO Settings (Key, Value) VALUES ('StoreName', 'My Store');
-                INSERT INTO Settings (Key, Value) VALUES ('StoreAddress', '');
-                INSERT INTO Settings (Key, Value) VALUES ('StorePhone', '');
-                INSERT INTO Settings (Key, Value) VALUES ('TaxRate', '0');
-                INSERT INTO Settings (Key, Value) VALUES ('Currency', 'LKR');
-                INSERT INTO Settings (Key, Value) VALUES ('ReceiptFooter', 'Thank you for your purchase!');
+                INSERT INTO Customers (Name, Email, Address, Phone) 
+                VALUES ('Walk-in Customer', 'walkin@store.com', 'N/A', '0000000000');
             ";
             cmd.ExecuteNonQuery();
         }
 
-        // Seed sample categories
-        var catCheck = connection.CreateCommand();
-        catCheck.CommandText = "SELECT COUNT(*) FROM Categories";
-        var catCount = Convert.ToInt32(catCheck.ExecuteScalar());
+        // Seed 5 sample services
+        var svcCheck = connection.CreateCommand();
+        svcCheck.CommandText = "SELECT COUNT(*) FROM Services";
+        var svcCount = Convert.ToInt32(svcCheck.ExecuteScalar());
 
-        if (catCount == 0)
+        if (svcCount == 0)
         {
             var cmd = connection.CreateCommand();
             cmd.CommandText = @"
-                INSERT INTO Categories (Name, Description) VALUES ('Beverages', 'Drinks and liquid refreshments');
-                INSERT INTO Categories (Name, Description) VALUES ('Snacks', 'Chips, biscuits, and quick bites');
-                INSERT INTO Categories (Name, Description) VALUES ('Dairy', 'Milk, cheese, and dairy products');
-                INSERT INTO Categories (Name, Description) VALUES ('Groceries', 'Daily essential grocery items');
-                INSERT INTO Categories (Name, Description) VALUES ('Personal Care', 'Hygiene and personal care products');
+                INSERT INTO Services (Name, Price, Description) VALUES ('Haircut', 15.00, 'Standard men''s or women''s haircut');
+                INSERT INTO Services (Name, Price, Description) VALUES ('Deluxe Haircut', 25.00, 'Premium haircut with wash and styling');
+                INSERT INTO Services (Name, Price, Description) VALUES ('Beard Trim', 10.00, 'Professional beard shaping and trim');
+                INSERT INTO Services (Name, Price, Description) VALUES ('Hair Coloring', 45.00, 'Full hair color treatment');
+                INSERT INTO Services (Name, Price, Description) VALUES ('Shave', 12.00, 'Traditional hot towel straight razor shave');
             ";
             cmd.ExecuteNonQuery();
         }
     }
 
-    public static string HashPassword(string password)
-    {
-        using var sha256 = SHA256.Create();
-        var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
-        return Convert.ToBase64String(bytes);
-    }
-
-    public static string? GetSetting(string key)
+    /// <summary>
+    /// Generates the next unique bill number in format INV-0001.
+    /// </summary>
+    public static string GenerateBillNumber()
     {
         using var connection = GetConnection();
         var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT Value FROM Settings WHERE Key = @key";
-        cmd.Parameters.AddWithValue("@key", key);
-        return cmd.ExecuteScalar()?.ToString();
-    }
-
-    public static void SetSetting(string key, string value)
-    {
-        using var connection = GetConnection();
-        var cmd = connection.CreateCommand();
-        cmd.CommandText = "INSERT OR REPLACE INTO Settings (Key, Value) VALUES (@key, @value)";
-        cmd.Parameters.AddWithValue("@key", key);
-        cmd.Parameters.AddWithValue("@value", value);
-        cmd.ExecuteNonQuery();
-    }
-
-    public static string GenerateInvoiceNumber()
-    {
-        using var connection = GetConnection();
-        var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM Sales WHERE date(SaleDate) = date('now','localtime')";
-        var todayCount = Convert.ToInt32(cmd.ExecuteScalar());
-        return $"INV-{DateTime.Now:yyyyMMdd}-{(todayCount + 1):D4}";
+        cmd.CommandText = "SELECT COALESCE(MAX(Id), 0) FROM Bills";
+        var maxId = Convert.ToInt32(cmd.ExecuteScalar());
+        return $"INV-{(maxId + 1):D4}";
     }
 }
