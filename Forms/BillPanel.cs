@@ -201,7 +201,7 @@ public class BillPanel : UserControl
         lblSubtotalTitle.Location = new Point(18, 12);
         totalsPanel.Controls.Add(lblSubtotalTitle);
 
-        _lblSubtotal = ThemeManager.CreateLabel("$0.00", ThemeManager.BodyBoldFont, ThemeManager.TextPrimary);
+        _lblSubtotal = ThemeManager.CreateLabel(CurrencyFormatter.Format(0), ThemeManager.BodyBoldFont, ThemeManager.TextPrimary);
         _lblSubtotal.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _lblSubtotal.Location = new Point(totalsPanel.Width - 120, 12);
         totalsPanel.Controls.Add(_lblSubtotal);
@@ -211,7 +211,7 @@ public class BillPanel : UserControl
         lblTotalTitle.Location = new Point(18, 42);
         totalsPanel.Controls.Add(lblTotalTitle);
 
-        _lblTotal = ThemeManager.CreateLabel("$0.00", new Font("Segoe UI", 18, FontStyle.Bold), ThemeManager.Accent);
+        _lblTotal = ThemeManager.CreateLabel(CurrencyFormatter.Format(0), new Font("Segoe UI", 18, FontStyle.Bold), ThemeManager.Accent);
         _lblTotal.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _lblTotal.Location = new Point(totalsPanel.Width - 150, 38);
         totalsPanel.Controls.Add(_lblTotal);
@@ -313,7 +313,7 @@ public class BillPanel : UserControl
         var services = ServiceRepository.GetAll();
         foreach (var s in services)
         {
-            _dgvAvailableServices.Rows.Add(s.Id, s.Name, $"${s.Price:N2}", s.Description);
+            _dgvAvailableServices.Rows.Add(s.Id, s.Name, CurrencyFormatter.Format(s.Price), s.Description);
         }
     }
 
@@ -338,8 +338,8 @@ public class BillPanel : UserControl
         var row = _dgvAvailableServices.SelectedRows[0];
         var serviceId = Convert.ToInt32(row.Cells["Id"].Value);
         var serviceName = row.Cells["Name"].Value?.ToString() ?? "";
-        var priceStr = row.Cells["Price"].Value?.ToString()?.Replace("$", "").Trim() ?? "0";
-        decimal.TryParse(priceStr, out var price);
+        var priceText = row.Cells["Price"].Value?.ToString();
+        CurrencyFormatter.TryParse(priceText, out var price);
 
         // Check if service already in bill – increment quantity
         var existing = _currentBillItems.FirstOrDefault(x => x.ServiceId == serviceId);
@@ -386,15 +386,15 @@ public class BillPanel : UserControl
         foreach (var item in _currentBillItems)
         {
             var lineTotal = item.Price * item.Quantity;
-            _dgvBillItems.Rows.Add(item.ServiceName, $"${item.Price:N2}", item.Quantity, $"${lineTotal:N2}");
+            _dgvBillItems.Rows.Add(item.ServiceName, CurrencyFormatter.Format(item.Price), item.Quantity, CurrencyFormatter.Format(lineTotal));
         }
     }
 
     private void UpdateTotals()
     {
         decimal subtotal = _currentBillItems.Sum(x => x.Price * x.Quantity);
-        _lblSubtotal.Text = $"${subtotal:N2}";
-        _lblTotal.Text = $"${subtotal:N2}";
+        _lblSubtotal.Text = CurrencyFormatter.Format(subtotal);
+        _lblTotal.Text = CurrencyFormatter.Format(subtotal);
     }
 
     private void BtnSaveBill_Click(object? sender, EventArgs e)
@@ -437,7 +437,7 @@ public class BillPanel : UserControl
             bill.Id = billId;
             _lastSavedBill = bill;
 
-            MessageBox.Show($"Bill {_currentBillNumber} saved successfully! ✅\nTotal: ${subtotal:N2}",
+            MessageBox.Show($"Bill {_currentBillNumber} saved successfully! ✅\nTotal: {CurrencyFormatter.Format(subtotal)}",
                 "Bill Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
             BillSaved?.Invoke();
@@ -523,9 +523,9 @@ public class BillPanel : UserControl
         {
             var lineTotal = item.Price * item.Quantity;
             g.DrawString(item.ServiceName, bodyFont, Brushes.Black, leftMargin, y);
-            g.DrawString($"${item.Price:N2}", bodyFont, Brushes.Black, leftMargin + 250, y);
+            g.DrawString(CurrencyFormatter.Format(item.Price), bodyFont, Brushes.Black, leftMargin + 250, y);
             g.DrawString(item.Quantity.ToString(), bodyFont, Brushes.Black, leftMargin + 360, y);
-            g.DrawString($"${lineTotal:N2}", bodyFont, Brushes.Black, leftMargin + 420, y);
+            g.DrawString(CurrencyFormatter.Format(lineTotal), bodyFont, Brushes.Black, leftMargin + 420, y);
             y += 22;
         }
 
@@ -535,12 +535,12 @@ public class BillPanel : UserControl
 
         decimal subtotal = items.Sum(x => x.Price * x.Quantity);
         g.DrawString("Subtotal:", headerFont, Brushes.Black, leftMargin + 300, y);
-        g.DrawString($"${subtotal:N2}", headerFont, Brushes.Black, leftMargin + 420, y);
+        g.DrawString(CurrencyFormatter.Format(subtotal), headerFont, Brushes.Black, leftMargin + 420, y);
         y += 28;
 
         var totalFont = new Font("Segoe UI", 14, FontStyle.Bold);
         g.DrawString("TOTAL:", totalFont, Brushes.Black, leftMargin + 280, y);
-        g.DrawString($"${subtotal:N2}", totalFont, Brushes.Black, leftMargin + 400, y);
+        g.DrawString(CurrencyFormatter.Format(subtotal), totalFont, Brushes.Black, leftMargin + 400, y);
         y += 40;
 
         g.DrawLine(Pens.Gray, leftMargin, y, leftMargin + pageWidth, y);

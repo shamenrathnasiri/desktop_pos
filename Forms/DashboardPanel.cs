@@ -13,6 +13,9 @@ public class DashboardPanel : UserControl
     private Label _totalServicesValue = null!;
     private Label _totalBillsValue = null!;
     private Label _todayRevenueValue = null!;
+    private Label _weekRevenueValue = null!;
+    private Label _monthRevenueValue = null!;
+    private Label _averageBillValue = null!;
     private DataGridView _recentBillsGrid = null!;
     private FlowLayoutPanel _cardsPanel = null!;
 
@@ -43,7 +46,7 @@ public class DashboardPanel : UserControl
         _cardsPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 155,
+            Height = 170,
             BackColor = Color.Transparent,
             WrapContents = false,
             AutoScroll = false,
@@ -59,10 +62,16 @@ public class DashboardPanel : UserControl
         var (card3, val3) = CreateStatCard("🧾  Total Bills", "0", "generated", ThemeManager.Accent);
         _totalBillsValue = val3;
 
-        var (card4, val4) = CreateStatCard("💰  Today's Revenue", "$0.00", "earned today", ThemeManager.Success);
+        var (card4, val4) = CreateStatCard("💰  Today's Revenue", CurrencyFormatter.Format(0), "earned today", ThemeManager.Success);
         _todayRevenueValue = val4;
 
-        _cardsPanel.Controls.AddRange(new Control[] { card1, card2, card3, card4 });
+        var (card5, val5) = CreateStatCard("📅  This Week Revenue", CurrencyFormatter.Format(0), "Monday to today", ThemeManager.Info);
+        _weekRevenueValue = val5;
+
+        var (card6, val6) = CreateStatCard("🗓️  This Month Revenue", CurrencyFormatter.Format(0), "month to date", ThemeManager.Warning);
+        _monthRevenueValue = val6;
+
+        _cardsPanel.Controls.AddRange(new Control[] { card1, card2, card3, card4, card5, card6 });
         this.Controls.Add(_cardsPanel);
 
         // ─── Spacer ───
@@ -92,6 +101,23 @@ public class DashboardPanel : UserControl
         };
         recentPanel.Controls.Add(recentHeader);
 
+        var revenueSummary = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 42,
+            BackColor = Color.Transparent,
+        };
+
+        var avgTitle = ThemeManager.CreateLabel("Average Bill Value:", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
+        avgTitle.Location = new Point(0, 10);
+        revenueSummary.Controls.Add(avgTitle);
+
+        _averageBillValue = ThemeManager.CreateLabel(CurrencyFormatter.Format(0), ThemeManager.SmallBoldFont, ThemeManager.Accent);
+        _averageBillValue.Location = new Point(145, 10);
+        revenueSummary.Controls.Add(_averageBillValue);
+
+        recentPanel.Controls.Add(revenueSummary);
+
         _recentBillsGrid = new DataGridView { Dock = DockStyle.Fill };
         ThemeManager.StyleDataGridView(_recentBillsGrid);
 
@@ -102,7 +128,8 @@ public class DashboardPanel : UserControl
         _recentBillsGrid.Columns.Add("Total", "Total");
 
         recentPanel.Controls.Add(_recentBillsGrid);
-        recentPanel.Controls.SetChildIndex(recentHeader, 1);
+        recentPanel.Controls.SetChildIndex(recentHeader, 2);
+        recentPanel.Controls.SetChildIndex(revenueSummary, 1);
 
         this.Controls.Add(recentPanel);
 
@@ -223,7 +250,16 @@ public class DashboardPanel : UserControl
             _totalCustomersValue.Text = CustomerRepository.GetTotalCount().ToString();
             _totalServicesValue.Text = ServiceRepository.GetTotalCount().ToString();
             _totalBillsValue.Text = BillRepository.GetTotalBillCount().ToString();
-            _todayRevenueValue.Text = $"${BillRepository.GetTodayRevenue():N2}";
+
+            var today = DateTime.Today;
+            var dayOffset = ((int)today.DayOfWeek + 6) % 7;
+            var weekStart = today.AddDays(-dayOffset);
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+
+            _todayRevenueValue.Text = CurrencyFormatter.Format(BillRepository.GetTodayRevenue());
+            _weekRevenueValue.Text = CurrencyFormatter.Format(BillRepository.GetRevenueByDateRange(weekStart, today));
+            _monthRevenueValue.Text = CurrencyFormatter.Format(BillRepository.GetRevenueByDateRange(monthStart, today));
+            _averageBillValue.Text = CurrencyFormatter.Format(BillRepository.GetAverageBillValue());
 
             _recentBillsGrid.Rows.Clear();
             var recentBills = BillRepository.GetRecentBills(15);
@@ -233,8 +269,8 @@ public class DashboardPanel : UserControl
                     bill.BillNumber,
                     bill.CustomerName,
                     bill.BillDate.ToString("MMM dd, yyyy  hh:mm tt"),
-                    $"${bill.Subtotal:N2}",
-                    $"${bill.Total:N2}"
+                    CurrencyFormatter.Format(bill.Subtotal),
+                    CurrencyFormatter.Format(bill.Total)
                 );
             }
         }

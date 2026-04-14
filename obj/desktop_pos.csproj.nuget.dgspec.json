@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "E:\\My project\\desktop_pos\\desktop_pos.csproj": {}
+    "e:\\My project\\desktop_pos\\desktop_pos.csproj": {}
   },
   "projects": {
-    "E:\\My project\\desktop_pos\\desktop_pos.csproj": {
+    "e:\\My project\\desktop_pos\\desktop_pos.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "E:\\My project\\desktop_pos\\desktop_pos.csproj",
+        "projectUniqueName": "e:\\My project\\desktop_pos\\desktop_pos.csproj",
         "projectName": "ServicePOS",
-        "projectPath": "E:\\My project\\desktop_pos\\desktop_pos.csproj",
+        "projectPath": "e:\\My project\\desktop_pos\\desktop_pos.csproj",
         "packagesPath": "C:\\Users\\Bhanuka\\.nuget\\packages\\",
-        "outputPath": "E:\\My project\\desktop_pos\\obj\\",
+        "outputPath": "e:\\My project\\desktop_pos\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\Bhanuka\\AppData\\Roaming\\NuGet\\NuGet.Config"

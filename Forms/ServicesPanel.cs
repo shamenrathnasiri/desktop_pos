@@ -78,7 +78,7 @@ public class ServicesPanel : UserControl
             BackColor = Color.Transparent,
             Padding = new Padding(0, 0, 15, 8),
         };
-        var priceLbl = ThemeManager.CreateLabel("Price ($) *", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
+        var priceLbl = ThemeManager.CreateLabel("Price (Rs.) *", ThemeManager.SmallBoldFont, ThemeManager.TextSecondary);
         priceLbl.Dock = DockStyle.Top;
         priceLbl.Height = 26;
         _nudPrice = ThemeManager.CreateNumericUpDown(0, 99999, 2, 100);
@@ -226,7 +226,7 @@ public class ServicesPanel : UserControl
         }
         if (_nudPrice.Value <= 0)
         {
-            MessageBox.Show("Price must be greater than $0.00.", "Validation Error",
+            MessageBox.Show("Price must be greater than Rs. 0.00.", "Validation Error",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             _nudPrice.Focus();
             return false;
@@ -317,8 +317,8 @@ public class ServicesPanel : UserControl
         var row = _dgvServices.Rows[e.RowIndex];
         _selectedServiceId = Convert.ToInt32(row.Cells["Id"].Value);
         _txtName.Text = row.Cells["Name"].Value?.ToString() ?? "";
-        var priceStr = row.Cells["Price"].Value?.ToString()?.Replace("$", "").Trim() ?? "0";
-        if (decimal.TryParse(priceStr, out var price)) _nudPrice.Value = price;
+        var priceText = row.Cells["Price"].Value?.ToString();
+        if (CurrencyFormatter.TryParse(priceText, out var price)) _nudPrice.Value = price;
         _txtDescription.Text = row.Cells["Description"].Value?.ToString() ?? "";
         _btnEdit.Enabled = true;
         _btnDelete.Enabled = true;
@@ -346,7 +346,7 @@ public class ServicesPanel : UserControl
             _dgvServices.Rows.Clear();
             foreach (var s in services)
             {
-                _dgvServices.Rows.Add(s.Id, s.Name, $"${s.Price:N2}", s.Description, s.CreatedDate.ToString("MMM dd, yyyy"));
+                _dgvServices.Rows.Add(s.Id, s.Name, CurrencyFormatter.Format(s.Price), s.Description, s.CreatedDate.ToString("MMM dd, yyyy"));
             }
         }
         catch (Exception ex)

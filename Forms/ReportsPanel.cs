@@ -148,7 +148,7 @@ public class ReportsPanel : UserControl
         revIcon.Location = new Point(12, 10);
         summaryCard2.Controls.Add(revIcon);
 
-        _lblTotalRevenue = ThemeManager.CreateLabel("$0.00", ThemeManager.BodyBoldFont, ThemeManager.Accent);
+        _lblTotalRevenue = ThemeManager.CreateLabel(CurrencyFormatter.Format(0), ThemeManager.BodyBoldFont, ThemeManager.Accent);
         _lblTotalRevenue.Location = new Point(165, 10);
         summaryCard2.Controls.Add(_lblTotalRevenue);
 
@@ -230,13 +230,13 @@ public class ReportsPanel : UserControl
                     bill.BillNumber,
                     bill.CustomerName,
                     bill.BillDate.ToString("MMM dd, yyyy  hh:mm tt"),
-                    $"${bill.Subtotal:N2}",
-                    $"${bill.Total:N2}"
+                    CurrencyFormatter.Format(bill.Subtotal),
+                    CurrencyFormatter.Format(bill.Total)
                 );
             }
 
             _lblTotalBills.Text = _reportBills.Count.ToString();
-            _lblTotalRevenue.Text = $"${totalRevenue:N2}";
+            _lblTotalRevenue.Text = CurrencyFormatter.Format(totalRevenue);
         }
         catch (Exception ex)
         {
@@ -366,7 +366,7 @@ public class ReportsPanel : UserControl
             g.DrawString(bill.BillNumber, bodyFont, Brushes.Black, leftMargin, y);
             g.DrawString(bill.CustomerName, bodyFont, Brushes.Black, leftMargin + 100, y);
             g.DrawString(bill.BillDate.ToString("MMM dd, yyyy"), bodyFont, Brushes.Black, leftMargin + 300, y);
-            g.DrawString($"${bill.Total:N2}", bodyFont, Brushes.Black, leftMargin + 450, y);
+            g.DrawString(CurrencyFormatter.Format(bill.Total), bodyFont, Brushes.Black, leftMargin + 450, y);
             y += 20;
         }
 
@@ -377,7 +377,7 @@ public class ReportsPanel : UserControl
         g.DrawString($"Total Bills: {_reportBills.Count}", headerFont, Brushes.Black, leftMargin, y);
         y += 22;
         var totalRevenue = _reportBills.Sum(b => b.Total);
-        g.DrawString($"Total Revenue: ${totalRevenue:N2}", new Font("Segoe UI", 12, FontStyle.Bold), Brushes.Black, leftMargin, y);
+        g.DrawString($"Total Revenue: {CurrencyFormatter.Format(totalRevenue)}", new Font("Segoe UI", 12, FontStyle.Bold), Brushes.Black, leftMargin, y);
 
         e.HasMorePages = false;
     }

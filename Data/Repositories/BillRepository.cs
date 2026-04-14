@@ -179,6 +179,28 @@ public static class BillRepository
     }
 
     /// <summary>
+    /// Returns total revenue across all bills.
+    /// </summary>
+    public static decimal GetTotalRevenue()
+    {
+        using var conn = DatabaseHelper.GetConnection();
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COALESCE(SUM(Total), 0) FROM Bills";
+        return Convert.ToDecimal(cmd.ExecuteScalar());
+    }
+
+    /// <summary>
+    /// Returns average bill value across all bills.
+    /// </summary>
+    public static decimal GetAverageBillValue()
+    {
+        using var conn = DatabaseHelper.GetConnection();
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COALESCE(AVG(Total), 0) FROM Bills";
+        return Convert.ToDecimal(cmd.ExecuteScalar());
+    }
+
+    /// <summary>
     /// Get a complete bill with items by ID.
     /// </summary>
     public static Bill? GetBillById(int id)
