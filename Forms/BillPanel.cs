@@ -266,6 +266,14 @@ public class BillPanel : UserControl
     }
 
     /// <summary>
+    /// Resets the current bill after the database has been cleared.
+    /// </summary>
+    public void ResetForDatabaseClear()
+    {
+        StartNewBill();
+    }
+
+    /// <summary>
     /// Starts a fresh bill - clears items, generates new bill number.
     /// </summary>
     private void StartNewBill()

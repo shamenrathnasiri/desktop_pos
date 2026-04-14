@@ -16,10 +16,53 @@ public static class DatabaseHelper
     public static void Initialize()
     {
         string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pos_database.db");
+        bool isNewDatabase = !File.Exists(dbPath);
         _connectionString = $"Data Source={dbPath}";
 
         CreateTables();
-        SeedDefaultData();
+
+        if (isNewDatabase)
+        {
+            SeedDefaultData();
+        }
+    }
+
+    /// <summary>
+    /// Removes all application data and leaves the database empty.
+    /// </summary>
+    public static void ClearDatabase()
+    {
+        using var connection = GetConnection();
+        using var transaction = connection.BeginTransaction();
+
+        var clearBillItems = connection.CreateCommand();
+        clearBillItems.Transaction = transaction;
+        clearBillItems.CommandText = "DELETE FROM BillItems;";
+        clearBillItems.ExecuteNonQuery();
+
+        var clearBills = connection.CreateCommand();
+        clearBills.Transaction = transaction;
+        clearBills.CommandText = "DELETE FROM Bills;";
+        clearBills.ExecuteNonQuery();
+
+        var clearCustomers = connection.CreateCommand();
+        clearCustomers.Transaction = transaction;
+        clearCustomers.CommandText = "DELETE FROM Customers;";
+        clearCustomers.ExecuteNonQuery();
+
+        var clearServices = connection.CreateCommand();
+        clearServices.Transaction = transaction;
+        clearServices.CommandText = "DELETE FROM Services;";
+        clearServices.ExecuteNonQuery();
+
+        var resetSequences = connection.CreateCommand();
+        resetSequences.Transaction = transaction;
+        resetSequences.CommandText = @"
+            DELETE FROM sqlite_sequence WHERE name IN ('BillItems', 'Bills', 'Customers', 'Services');
+        ";
+        resetSequences.ExecuteNonQuery();
+
+        transaction.Commit();
     }
 
     /// <summary>
